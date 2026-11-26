@@ -29,3 +29,17 @@ class LostReportRepository(Repository[LostReport]):
             select(LostReport).where(LostReport.user_id == user_id).order_by(LostReport.id.desc())
         )
         return self._session.scalars(stmt).all()
+
+    def get_for_update(self, report_id: int) -> LostReport | None:
+        stmt = select(LostReport).where(LostReport.id == report_id).with_for_update()
+
+        return self._session.scalars(stmt.execution_options(populate_existing=True)).one_or_none()
+
+    def list_active_ids(self) -> Sequence[int]:
+        stmt = (
+            select(LostReport.id)
+            .where(LostReport.status == LostReportStatus.ATIVO)
+            .order_by(LostReport.id)
+        )
+
+        return self._session.scalars(stmt).all()

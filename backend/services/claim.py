@@ -43,7 +43,7 @@ class ClaimService:
         # trava o usuário pra processar uma reivindicação dele por vez; sem isso, uma rajada de
         # pedidos leria a mesma contagem e passaria dos limites
         self._uow.users.lock(actor.id)
-        item = self._claimable_item(actor, item_id)
+        item = self._claimable_item(actor, item_id, lock=True)
         if len(answers) != len(item.questions):
             raise WrongAnswerCount()
         now = self._clock.now()
@@ -150,14 +150,21 @@ class ClaimService:
         )
         return claim
 
-    def _claimable_item(self, actor: User, item_id: int) -> Item:
-        item = self._uow.items.get(item_id)
+    def _claimable_item(self, actor: User, item_id: int, *, lock: bool = False) -> Item:
+        if lock:
+            item = self._uow.items.get_for_update(item_id)
+        else:
+            item = self._uow.items.get(item_id)
+
         if item is None:
             raise ItemNotFound()
+
         if item.finder_id == actor.id:
             raise OwnItemClaim()
+
         if not accepts_claims(item.status):
             raise ItemNotClaimable()
+
         return item
 
     def _ensure_may_try(self, actor: User, item: Item, now: datetime) -> None:

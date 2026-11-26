@@ -1,11 +1,12 @@
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
 
+from domain.custody import CustodyEvent
 from domain.items import DOCUMENTS_CATEGORY, PUBLIC_STATUSES, ItemStatus
-from models import Category, Item
+from models import Category, CustodyRecord, Item
 from repositories.base import Repository
 
 
@@ -80,5 +81,33 @@ class ItemRepository(Repository[Item]):
             stmt = stmt.where(Item.category_id == category_id)
 
         stmt = stmt.order_by(Item.id)
+
+        return self._session.scalars(stmt).all()
+
+    def list_overdue_delivery_ids(self, cutoff: datetime) -> Sequence[int]:
+        """RN03: registered items whose delivery deadline has passed."""
+        stmt = (
+            select(Item.id)
+            .where(
+                Item.status == ItemStatus.REGISTERED,
+                Item.created_at <= cutoff,
+            )
+            .order_by(Item.id)
+        )
+
+        return self._session.scalars(stmt).all()
+
+    def list_overdue_custody_ids(self, cutoff: datetime) -> Sequence[int]:
+        """RN04: available items received at least 60 days ago."""
+        stmt = (
+            select(Item.id)
+            .where(
+                Item.status == ItemStatus.AVAILABLE,
+                Item.history.any(
+                    (CustodyRecord.event == CustodyEvent.RECEIPT) & (CustodyRecord.at <= cutoff)
+                ),
+            )
+            .order_by(Item.id)
+        )
 
         return self._session.scalars(stmt).all()

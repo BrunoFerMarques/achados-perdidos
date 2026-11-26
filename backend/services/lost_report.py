@@ -77,10 +77,20 @@ class LostReportService:
         return self._uow.lost_reports.list_by_user(actor.id)
 
     def close(self, actor: User, report_id: int) -> LostReport:
-        report = self._find(actor, report_id)
-        ensure_transition(LostReportStatus(report.status), LostReportStatus.ENCERRADO)
+        report = self._uow.lost_reports.get_for_update(report_id)
+
+        if report is None or not can_access_lost_report(actor, report.user_id):
+            raise LostReportNotFound()
+
+        ensure_transition(
+            LostReportStatus(report.status),
+            LostReportStatus.ENCERRADO,
+        )
+
         report.status = LostReportStatus.ENCERRADO
+
         self._uow.commit()
+
         return report
 
     def _find(self, actor: User, report_id: int) -> LostReport:

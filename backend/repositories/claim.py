@@ -5,6 +5,7 @@ from sqlalchemy import Select, exists, func, select
 from sqlalchemy.orm import selectinload
 
 from domain.claims import ACTIVE_STATUSES, RECLAIM_BLOCKING_STATUSES, ClaimStatus
+from domain.pickup import PICKUP_WINDOW
 from models import Claim, Item
 from repositories.base import Repository
 
@@ -101,3 +102,27 @@ class ClaimRepository(Repository[Claim]):
         if point_ids is not None:
             stmt = stmt.where(Item.collection_point_id.in_(point_ids))
         return stmt
+
+    def list_overdue_reservation_ids(self, now: datetime) -> Sequence[int]:
+        """RN44: approved claims whose pickup deadline has passed."""
+        stmt = (
+            select(Claim.id)
+            .where(
+                Claim.status == ClaimStatus.APPROVED,
+                Claim.approved_at <= now - PICKUP_WINDOW,
+            )
+            .order_by(Claim.id)
+        )
+
+        return self._session.scalars(stmt).all()
+
+    def has_pending_claim(self, item_id: int) -> bool:
+        """RN04: pending claims prevent custody expiration."""
+        stmt = select(
+            exists().where(
+                Claim.item_id == item_id,
+                Claim.status == ClaimStatus.PENDING,
+            )
+        )
+
+        return self._session.scalar(stmt)
