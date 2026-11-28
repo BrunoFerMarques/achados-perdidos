@@ -107,6 +107,26 @@ def can_write_questions(
     )
 
 
+def can_cancel_registration(actor: Actor, finder_id: int | None) -> bool:
+    # RN01: só quem registrou desiste do registro; nem a equipe, que nunca viu o objeto
+    return actor.id == finder_id
+
+
+def can_dispose_items(actor: Actor) -> bool:
+    # a destinação é da equipe; cada item, só no ponto onde ele está (can_operate_item, RN41)
+    return actor.role in (Role.ATENDENTE, Role.ADMIN)
+
+
+def can_run_deadlines(actor: Actor) -> bool:
+    # os prazos rodam sozinhos; rodar na hora é do admin, porque mexe em itens de todos os pontos
+    return actor.role == Role.ADMIN
+
+
+def can_manage_catalog(actor: Actor) -> bool:
+    # categorias, locais e cores valem para o site inteiro, então só o admin muda
+    return actor.role == Role.ADMIN
+
+
 def can_manage_collection_points(actor: Actor) -> bool:
     # RN40: only an admin registers collection points and links attendants
     return actor.role == Role.ADMIN

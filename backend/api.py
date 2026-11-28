@@ -21,6 +21,7 @@ from routers import (
     claims,
     collection_points,
     colors,
+    deadlines,
     items,
     locations,
     lost_reports,
@@ -28,10 +29,12 @@ from routers import (
     reports,
     users,
 )
+from scheduler import lifespan
 
 load_dotenv()
 
-app = FastAPI(title="Achados e Perdidos API")
+# lifespan: o que roda enquanto a API está no ar (os prazos automáticos, scheduler.py)
+app = FastAPI(title="Achados e Perdidos API", lifespan=lifespan)
 # the browser only lets the frontend read our answers if its origin is on this list
 origins = os.environ.get("CORS_ORIGINS", "http://localhost:5173")
 app.add_middleware(
@@ -51,6 +54,7 @@ app.include_router(notifications.router)
 app.include_router(reports.router)
 app.include_router(items.router)
 app.include_router(claims.router)
+app.include_router(deadlines.router)
 
 
 def _error_response(status_code: int, headers: dict[str, str] | None = None):

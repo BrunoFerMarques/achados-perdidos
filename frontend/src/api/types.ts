@@ -243,3 +243,11 @@ export type Report = {
   return_rate: number | null
   average_days_to_return: number | null
 }
+
+// o que uma rodada dos prazos automáticos mudou (DeadlineRunOut); tudo zero: nada venceu
+export type DeadlineRun = {
+  cancelled_items: number // RN03
+  expired_items: number // RN04
+  expired_claims: number // RN44
+  expired_reports: number // RN33
+}

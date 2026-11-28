@@ -1,12 +1,12 @@
-from collections.abc import Sequence
-
+from domain.errors import LocationNotFound
 from models import Location
-from repositories.unit_of_work import UnitOfWork
+from repositories.location import LocationRepository
+from services.catalog import CatalogService
 
 
-class LocationService:
-    def __init__(self, uow: UnitOfWork):
-        self._uow = uow
+class LocationService(CatalogService[Location]):
+    model = Location
+    not_found = LocationNotFound
 
-    def list_all(self) -> Sequence[Location]:
-        return self._uow.locations.list_all()
+    def _repository(self) -> LocationRepository:
+        return self._uow.locations

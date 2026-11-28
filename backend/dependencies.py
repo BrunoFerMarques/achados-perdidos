@@ -18,6 +18,7 @@ from services.category import CategoryService
 from services.claim import ClaimService
 from services.collection_point import CollectionPointService
 from services.color import ColorService
+from services.deadline import DeadlineService
 from services.item import ItemService
 from services.location import LocationService
 from services.lost_report import LostReportService
@@ -91,6 +92,15 @@ def get_item_service(uow: UnitOfWorkDep, clock: ClockDep) -> ItemService:
 
 
 ItemServiceDep = Annotated[ItemService, Depends(get_item_service)]
+
+
+def get_deadline_service(uow: UnitOfWorkDep, clock: ClockDep) -> DeadlineService:
+    # o item liberado (RN44) volta pra prateleira, então o match roda, igual na chegada
+    handler = MatchHandler(uow)
+    return DeadlineService(uow, clock, handler.on_item_available)
+
+
+DeadlineServiceDep = Annotated[DeadlineService, Depends(get_deadline_service)]
 
 
 def get_claim_service(uow: UnitOfWorkDep, clock: ClockDep) -> ClaimService:

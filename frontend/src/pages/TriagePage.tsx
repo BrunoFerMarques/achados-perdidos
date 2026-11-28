@@ -5,7 +5,7 @@ import { triageApi } from '../api/items'
 import { usePoints } from '../api/points'
 import type { QuestionInput, RegisteredItem } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { formatDate } from '../labels'
 
 // RN20: de 2 a 5 perguntas de verificação (fora disso a API responde 422)
@@ -31,7 +31,7 @@ export function TriagePage() {
     <Page title="Triagem">
       <FeedbackLine feedback={done} />
       <LoadState loading={queue.loading} error={queue.error} />
-      {queue.data?.length === 0 && <p>Nenhum item esperando as perguntas.</p>}
+      {queue.data?.length === 0 && <Empty>Nenhum item esperando as perguntas.</Empty>}
       {queue.data?.map((item) => (
         <TriageCard
           key={item.id}

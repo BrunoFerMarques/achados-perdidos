@@ -6,6 +6,8 @@ export type AuthState = {
   loading: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => void
+  // a tela Minha conta troca o nome ou o e-mail, e o topo mostra o novo sem pedir o /me de novo
+  updateUser: (user: User) => void
 }
 
 export const AuthContext = createContext<AuthState | null>(null)
