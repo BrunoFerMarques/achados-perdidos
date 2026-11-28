@@ -96,6 +96,16 @@
   font-size: 15px;
 }
 
+/* o nome leva à Minha conta, mas continua com cara de nome, não de link azul */
+a.session-name {
+  text-decoration: none;
+}
+
+a.session-name:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 /* o número de avisos sem ler, ao lado do sino */
 .badge {
   display: inline-block;

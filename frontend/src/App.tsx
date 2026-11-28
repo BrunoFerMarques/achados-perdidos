@@ -14,6 +14,7 @@ import { HistoryPage } from './pages/HistoryPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { LostReportsPage } from './pages/LostReportsPage'
+import { AccountPage } from './pages/AccountPage'
 import { MyClaimsPage } from './pages/MyClaimsPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { MyItemsPage } from './pages/MyItemsPage'
@@ -33,6 +34,10 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/criar-conta" element={<SignUpPage />} />
+        <Route
+          path="/minha-conta"
+          element={<RequireAuth><AccountPage /></RequireAuth>}
+        />
         <Route
           path="/itens/novo"
           element={<RequireAuth><RegisterItemPage /></RequireAuth>}

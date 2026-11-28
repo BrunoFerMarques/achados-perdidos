@@ -186,6 +186,16 @@
   background: var(--primary-dark);
 }
 
+/* o que não tem volta (excluir a conta) fica vermelho */
+.page button.danger {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.page button.danger:hover {
+  background: var(--error-soft);
+}
+
 .page button:disabled {
   opacity: 0.55;
   cursor: not-allowed;

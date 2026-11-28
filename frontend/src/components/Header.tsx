@@ -79,9 +79,9 @@ export function Header() {
           <div className="session">
             {user ? (
               <>
-                <span className="session-name">
+                <Link to="/minha-conta" className="session-name" title="Minha conta">
                   {user.name} ({ROLE[user.role]})
-                </span>
+                </Link>
                 <button type="button" className="button" onClick={handleLogout}>
                   Sair
                 </button>
