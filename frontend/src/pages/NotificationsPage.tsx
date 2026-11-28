@@ -6,7 +6,7 @@ import { announceNotificationsChanged, notificationsApi } from '../api/notificat
 import { usePoints } from '../api/points'
 import type { Notification } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { formatDate } from '../labels'
 
 // os avisos só trazem o id do relato; os relatos vêm junto para mostrar qual perda bateu
@@ -35,9 +35,9 @@ export function NotificationsPage() {
       <FeedbackLine feedback={action.feedback} />
       <LoadState loading={loading} error={error} />
       {data && notifications.length === 0 && (
-        <p>
+        <Empty>
           Nenhum aviso ainda. Se perdeu algo, conte em <Link to="/perdi-algo">Perdi algo</Link>.
-        </p>
+        </Empty>
       )}
       <ul className="grid">
         {notifications.map((n) => (

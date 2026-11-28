@@ -5,7 +5,7 @@ import { itemsApi } from '../api/items'
 import { usePoints } from '../api/points'
 import type { MyItem } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { formatDate, ITEM_STATUS } from '../labels'
 
 /** What the logged-in person registered, and the status of each item. Never who claimed it
@@ -29,9 +29,9 @@ export function MyItemsPage() {
       <FeedbackLine feedback={action.feedback} />
       <LoadState loading={loading && !items} error={error} />
       {items?.length === 0 && (
-        <p>
+        <Empty>
           Você ainda não registrou nenhum item. <Link to="/itens/novo">Registrar item</Link>
-        </p>
+        </Empty>
       )}
       <ul className="grid">
         {items?.map((item) => (

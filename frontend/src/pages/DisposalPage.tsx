@@ -4,7 +4,7 @@ import { disposalApi } from '../api/items'
 import { usePoints } from '../api/points'
 import type { RegisteredItem } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { formatDate } from '../labels'
 
 /** Destinação: os itens que ficaram 60 dias no ponto sem dono (RN04) e esperam ser doados ou
@@ -31,7 +31,7 @@ export function DisposalPage() {
     >
       <FeedbackLine feedback={action.feedback} />
       <LoadState loading={queue.loading && !queue.data} error={queue.error} />
-      {queue.data?.length === 0 && <p>Nenhum item esperando destinação nos seus pontos.</p>}
+      {queue.data?.length === 0 && <Empty>Nenhum item esperando destinação nos seus pontos.</Empty>}
       {queue.data && queue.data.length > 0 && (
         <table>
           <thead>

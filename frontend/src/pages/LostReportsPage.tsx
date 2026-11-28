@@ -5,7 +5,7 @@ import { lostReportsApi } from '../api/lostReports'
 import type { LostReport } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
 import { OptionSelect } from '../components/OptionSelect'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { formatDate, LOST_REPORT_STATUS } from '../labels'
 
 /** Quem perdeu algo conta o que foi, onde e quando. Quando um item parecido chega a um balcão,
@@ -79,7 +79,7 @@ export function LostReportsPage() {
       <h2>Meus relatos</h2>
       <FeedbackLine feedback={action.feedback} />
       <LoadState loading={loading} error={error} />
-      {reports?.length === 0 && <p>Você ainda não relatou nenhuma perda.</p>}
+      {reports?.length === 0 && <Empty>Você ainda não relatou nenhuma perda.</Empty>}
       <ul className="grid">
         {reports?.map((report) => (
           <li key={report.id} className="card">

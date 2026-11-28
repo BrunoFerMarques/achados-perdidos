@@ -3,7 +3,7 @@ import { useAction, useLoad } from '../api/hooks'
 import { usePoints } from '../api/points'
 import type { Claim, ClaimStatus } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { CLAIM_STATUS, formatDateTime, isPast } from '../labels'
 
 // só as ativas podem ser canceladas
@@ -29,7 +29,7 @@ export function MyClaimsPage() {
     <Page title="Minhas reivindicações">
       <FeedbackLine feedback={action.feedback} />
       <LoadState loading={loading} error={error} />
-      {claims?.length === 0 && <p>Você ainda não reivindicou nenhum item.</p>}
+      {claims?.length === 0 && <Empty>Você ainda não reivindicou nenhum item.</Empty>}
       {claims?.map((claim) => (
         <section key={claim.id} className="card">
           <h2>
