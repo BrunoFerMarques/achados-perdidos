@@ -12,7 +12,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 20px;
+  gap: 8px 16px;
   max-width: 1120px;
   margin: 0 auto;
   padding: 12px 24px;
@@ -75,7 +75,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 11px;
+  padding: 7px 9px;
   border-radius: 999px;
   color: var(--muted);
   font-size: 14.5px;
