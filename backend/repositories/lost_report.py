@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from domain.lost_reports import LostReportStatus
 from models.lost_report import LostReport
@@ -10,6 +10,11 @@ from repositories.base import Repository
 
 
 class LostReportRepository(Repository[LostReport]):
+    def count_by_location(self) -> dict[int, int]:
+        # todos os relatos, em qualquer estado: cada um é uma perda que alguém contou
+        stmt = select(LostReport.location_id, func.count()).group_by(LostReport.location_id)
+        return dict(self._session.execute(stmt).all())
+
     model = LostReport
 
     def list_active(self, category_id: int | None = None) -> Sequence[LostReport]:

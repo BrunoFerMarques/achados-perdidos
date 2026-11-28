@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 from domain.items import DOCUMENTS_CATEGORY, PUBLIC_STATUSES, ItemStatus
 from models import Category, Item
@@ -10,6 +10,20 @@ from repositories.base import Repository
 
 class ItemRepository(Repository[Item]):
     model = Item
+
+    def count_by_status(self) -> dict[str, int]:
+        stmt = select(Item.status, func.count()).group_by(Item.status)
+        return dict(self._session.execute(stmt).all())
+
+    def count_found_by_location(self) -> dict[int, int]:
+        """Quantos itens foram achados em cada local. O cancelado fica de fora: nunca chegou ao
+        balcão, e pode ter sido um registro feito por engano."""
+        stmt = (
+            select(Item.location_id, func.count())
+            .where(Item.status != ItemStatus.CANCELLED)
+            .group_by(Item.location_id)
+        )
+        return dict(self._session.execute(stmt).all())
 
     def get_for_update(self, item_id: int) -> Item | None:
         # locks the row until the commit: two attendants receiving the same item at once run one

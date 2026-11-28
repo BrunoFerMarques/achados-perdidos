@@ -25,6 +25,7 @@ from routers import (
     locations,
     lost_reports,
     notifications,
+    reports,
     users,
 )
 
@@ -47,6 +48,7 @@ app.include_router(colors.router)
 app.include_router(collection_points.router)
 app.include_router(lost_reports.router)
 app.include_router(notifications.router)
+app.include_router(reports.router)
 app.include_router(items.router)
 app.include_router(claims.router)
 
