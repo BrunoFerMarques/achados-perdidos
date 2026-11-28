@@ -1,4 +1,4 @@
-# transferência do item entre pontos, no model e no banco
+# transferência do item entre pontos e triagem, no model e no banco
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -119,7 +119,8 @@ def test_rn06_sending_and_arriving_write_one_line_at_each_end(db, item, ana, ori
 
 
 @pytest.mark.parametrize(
-    "status", [ItemStatus.REGISTERED, ItemStatus.IN_TRANSFER, ItemStatus.RESERVED]
+    "status",
+    [ItemStatus.REGISTERED, ItemStatus.IN_TRIAGE, ItemStatus.IN_TRANSFER, ItemStatus.RESERVED],
 )
 def test_rn05_only_an_item_on_the_shelf_is_sent(new_item, ana, destination, status):
     item = new_item()
@@ -142,16 +143,74 @@ def test_item_not_on_its_way_does_not_arrive(item, ana, origin):
     assert item.collection_point_id == origin.id
 
 
-@pytest.mark.parametrize("status", [ItemStatus.RESERVED, ItemStatus.IN_TRANSFER])
+@pytest.mark.parametrize(
+    "status", [ItemStatus.IN_TRIAGE, ItemStatus.RESERVED, ItemStatus.IN_TRANSFER]
+)
 def test_rn02_only_a_registered_item_is_received(new_item, ana, destination, status):
-    # no diagrama, reservado e em transferência também voltam pra disponível, mas pela
-    # reivindicação e pelo arrive(), não por um recebimento
+    # o recebimento é só a primeira chegada; recusado, o item não muda de ponto
     item = new_item()
     put_in(item, status, destination)
 
     with pytest.raises(InvalidTransition):
         item.receive(destination.id, by=ana.id, at=NOW)
     assert item.history == []
+
+
+# --- triagem ---
+
+
+def test_rn20_triage_questions_are_saved_and_the_item_is_published(db, new_item, ana, origin):
+    # o fixture já vem com as perguntas: um item registrado antes da triagem existir tinha as
+    # do achador, e as do atendente tomam o lugar delas nas mesmas posições
+    item = new_item(ItemStatus.IN_TRIAGE)
+
+    item.publish(
+        [("Cor da tampa?", "Preta"), ("Marca?", "Stanley"), ("Riscos?", "Sim")], by=ana.id, at=NOW
+    )
+    db.flush()
+    db.expire_all()
+
+    assert item.status == ItemStatus.AVAILABLE
+    assert [(q.position, q.question, q.answer) for q in item.questions] == [
+        (1, "Cor da tampa?", "Preta"),
+        (2, "Marca?", "Stanley"),
+        (3, "Riscos?", "Sim"),
+    ]
+    assert [(r.event, r.collection_point_id) for r in item.history] == [
+        (CustodyEvent.PUBLICATION, origin.id)
+    ]
+
+
+def test_rn20_triage_drops_the_legacy_questions_past_the_new_ones(db, new_item, ana):
+    # o achador escreveu 5 antes da triagem existir; o atendente escreve 2, e as posições 3 a 5
+    # não podem sobrar, senão o reivindicante teria que responder 5
+    item = new_item(ItemStatus.IN_TRIAGE)
+    item.questions = [
+        ItemQuestion(position=n, question=f"Antiga {n}?", answer="x") for n in range(1, 6)
+    ]
+    db.flush()
+
+    item.publish([("Cor da tampa?", "Preta"), ("Marca?", "Stanley")], by=ana.id, at=NOW)
+    db.flush()
+
+    saved = db.execute(
+        select(ItemQuestion.position, ItemQuestion.question)
+        .where(ItemQuestion.item_id == item.id)
+        .order_by(ItemQuestion.position)
+    ).all()
+    assert [tuple(row) for row in saved] == [(1, "Cor da tampa?"), (2, "Marca?")]
+
+
+def test_list_in_triage_keeps_the_items_at_the_points(db, uow, new_item, origin, destination):
+    here = new_item(ItemStatus.IN_TRIAGE)
+    there = new_item(ItemStatus.IN_TRIAGE, point=destination)
+    new_item()  # já no mural: não está em triagem
+    new_item(ItemStatus.REGISTERED)  # ainda não chegou ao balcão
+    db.flush()
+
+    assert [i.id for i in uow.items.list_in_triage({origin.id})] == [here.id]
+    assert [i.id for i in uow.items.list_in_triage(None)] == [here.id, there.id]
+    assert uow.items.list_in_triage(set()) == []
 
 
 # --- items_transfer_to_id_check ---

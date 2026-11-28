@@ -39,16 +39,37 @@ def report_service(uow):
     return LostReportService(uow, handler.on_report_created)
 
 
+QUESTIONS = [("Cor?", "Azul"), ("Marca?", "Stanley")]
+
+
+def publish(item_service, admin, item_id, point_id):
+    # recebe e escreve as perguntas: o item só entra no mural, e no match, depois delas
+    item_service.receive(admin, item_id, point_id)
+    item_service.publish(admin, item_id, QUESTIONS)
+
+
 # --- RN30: geração automática de notificações ---
 
 
-def test_rn30_receiving_matching_item_creates_notification(
+def test_rn30_item_in_triage_is_not_matched(
+    uow, owner, admin, origin, new_item, new_report, item_service
+):
+    new_report(owner)
+    item = new_item(ItemStatus.REGISTERED)
+
+    item_service.receive(admin, item.id, origin.id)
+
+    assert item.status == ItemStatus.IN_TRIAGE
+    assert uow.notifications.list_by_user(owner.id) == []
+
+
+def test_rn30_publishing_matching_item_creates_notification(
     uow, owner, admin, origin, new_item, new_report, item_service
 ):
     report = new_report(owner)
     item = new_item(ItemStatus.REGISTERED)
 
-    item_service.receive(admin, item.id, origin.id)
+    publish(item_service, admin, item.id, origin.id)
 
     notifications = uow.notifications.list_by_user(owner.id)
 
@@ -95,7 +116,7 @@ def test_rn30_different_category_does_not_notify(
     item.category_id = other_category
     uow.commit()
 
-    item_service.receive(admin, item.id, origin.id)
+    publish(item_service, admin, item.id, origin.id)
 
     assert uow.notifications.list_by_user(owner.id) == []
 
@@ -118,7 +139,7 @@ def test_rn30_score_below_cutoff_does_not_notify(
     assert result.score < DEFAULT_CONFIG.min_score
     assert not result.matched
 
-    item_service.receive(admin, item.id, origin.id)
+    publish(item_service, admin, item.id, origin.id)
 
     assert uow.notifications.list_by_user(owner.id) == []
 
@@ -132,7 +153,7 @@ def test_rn30_incompatible_dates_do_not_notify(
     )
     item = new_item(ItemStatus.REGISTERED)
 
-    item_service.receive(admin, item.id, origin.id)
+    publish(item_service, admin, item.id, origin.id)
 
     assert uow.notifications.list_by_user(owner.id) == []
 
@@ -150,7 +171,7 @@ def test_rn30_inactive_reports_are_not_notified(
     new_report(owner, status=status)
     item = new_item(ItemStatus.REGISTERED)
 
-    item_service.receive(admin, item.id, origin.id)
+    publish(item_service, admin, item.id, origin.id)
 
     assert uow.notifications.list_by_user(owner.id) == []
 
@@ -159,6 +180,7 @@ def test_rn30_inactive_reports_are_not_notified(
     "status",
     [
         ItemStatus.REGISTERED,
+        ItemStatus.IN_TRIAGE,  # no balcão, mas ainda sem as perguntas
         ItemStatus.RESERVED,
         ItemStatus.RETURNED,
     ],
@@ -192,7 +214,7 @@ def test_rn30_matching_reports_from_different_users_are_notified(
 
     item = new_item(ItemStatus.REGISTERED)
 
-    item_service.receive(admin, item.id, origin.id)
+    publish(item_service, admin, item.id, origin.id)
 
     first = uow.notifications.list_by_user(owner.id)
     second = uow.notifications.list_by_user(second_owner.id)
@@ -215,7 +237,7 @@ def test_rn31_same_user_with_two_reports_gets_two_notifications(
 
     item = new_item(ItemStatus.REGISTERED)
 
-    item_service.receive(admin, item.id, origin.id)
+    publish(item_service, admin, item.id, origin.id)
 
     notifications = uow.notifications.list_by_user(owner.id)
 
@@ -277,7 +299,7 @@ def test_rn31_transfer_arrival_matches_without_duplicates(
     first_report = new_report(owner)
     item = new_item(ItemStatus.REGISTERED)
 
-    item_service.receive(admin, item.id, origin.id)
+    publish(item_service, admin, item.id, origin.id)
 
     assert len(uow.notifications.list_by_user(owner.id)) == 1
 
@@ -335,7 +357,7 @@ def assert_match_error_logged(caplog):
     )
 
 
-def test_match_failure_does_not_undo_item_receipt(
+def test_match_failure_does_not_undo_item_publication(
     db, uow, owner, admin, origin, new_item, new_report, item_service, monkeypatch, caplog
 ):
     new_report(owner)
@@ -354,8 +376,8 @@ def test_match_failure_does_not_undo_item_receipt(
         fail_after_insert,
     )
 
-    # O recebimento deve ser salvo antes de executar o handler.
-    item_service.receive(admin, item_id, origin.id)
+    # As perguntas e o status devem ser salvos antes de executar o handler.
+    publish(item_service, admin, item_id, origin.id)
 
     db.expire_all()
 
@@ -429,7 +451,7 @@ def test_match_failure_rolls_back_all_notifications_of_event(
         fail_on_second_insert,
     )
 
-    item_service.receive(admin, item_id, origin.id)
+    publish(item_service, admin, item_id, origin.id)
 
     db.expire_all()
 
