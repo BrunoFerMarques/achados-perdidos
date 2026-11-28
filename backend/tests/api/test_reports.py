@@ -134,19 +134,19 @@ def test_only_the_admin_sees_the_report(client, signup, role):
 # --- os números ---
 
 
-def test_report_without_any_item_has_zeros_and_no_rate(client, admin, locations):
+def test_report_without_any_item_has_zeros_and_no_rate(client, admin):
     response = client.get(URL, headers=admin.headers)
 
     assert response.status_code == 200
     assert response.json() == {
-        # nenhum local na frente de outro: ficam em ordem de nome
-        "locations": [
-            {"location_id": location, "lost_reports": 0, "found_items": 0} for location in locations
-        ],
+        # só os locais com pelo menos um entram nas séries
+        "lost_by_location": [],
+        "found_by_location": [],
         "in_custody": 0,
         "returned": 0,
         "expired": 0,
         "disposed": 0,
+        "left": 0,
         "return_rate": None,
         "average_days_to_return": None,
     }
@@ -160,7 +160,7 @@ def test_report_counts_losses_custody_and_the_time_to_give_back(
     report_loss(client, joao, canteen)
     returned = register(client, maria, point, library)
     kept = register(client, maria, point, canteen)
-    waiting = register(client, maria, point, library)  # nunca chega ao balcão
+    register(client, maria, point, library)  # nunca chega ao balcão, mas já é um achado
 
     receive(client, ana, returned, point)
     receive(client, ana, kept, point)
@@ -169,17 +169,15 @@ def test_report_counts_losses_custody_and_the_time_to_give_back(
 
     body = client.get(URL, headers=admin.headers).json()
 
-    # o local com mais relatos de perda vem primeiro
-    assert body["locations"][:2] == [
-        {"location_id": canteen, "lost_reports": 2, "found_items": 1},
-        {"location_id": library, "lost_reports": 0, "found_items": 2},
+    assert body["lost_by_location"] == [{"location_id": canteen, "count": 2}]
+    # o local com mais achados vem primeiro
+    assert body["found_by_location"] == [
+        {"location_id": library, "count": 2},
+        {"location_id": canteen, "count": 1},
     ]
-    assert body["in_custody"] == 1  # o kept; o waiting ainda não chegou ao ponto
-    assert body["returned"] == 1
-    assert body["expired"] == 0
-    assert body["disposed"] == 0
+    assert body["in_custody"] == 1  # o kept; o terceiro ainda não chegou ao ponto
+    assert (body["returned"], body["expired"], body["disposed"], body["left"]) == (1, 0, 0, 1)
     # dos que já saíram do ponto, todos voltaram ao dono
     assert body["return_rate"] == 1.0
     # do recebimento até a retirada
     assert body["average_days_to_return"] == 3.5
-    assert waiting  # registrado e contado só em found_items
