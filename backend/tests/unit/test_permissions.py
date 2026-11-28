@@ -18,6 +18,7 @@ from domain.permissions import (
     can_triage_items,
     can_unblock_user,
     can_view_custody,
+    can_view_reports,
     can_write_questions,
     ensure,
 )
@@ -205,3 +206,12 @@ def test_ensure_raises_permission_denied_when_not_allowed():
 
 def test_ensure_lets_an_allowed_operation_through():
     ensure(True)
+
+
+@pytest.mark.parametrize(
+    ("role", "allowed"),
+    [(Role.USUARIO, False), (Role.ATENDENTE, False), (Role.ADMIN, True)],
+)
+def test_only_admin_views_reports(role, allowed):
+    # scope §13: os números juntam todos os pontos
+    assert can_view_reports(FakeActor(OWN_ID, role)) is allowed
