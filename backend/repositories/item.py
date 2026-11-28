@@ -16,8 +16,8 @@ class ItemRepository(Repository[Item]):
         return dict(self._session.execute(stmt).all())
 
     def count_found_by_location(self) -> dict[int, int]:
-        """Quantos itens foram achados em cada local. O cancelado fica de fora: nunca chegou ao
-        balcão, e pode ter sido um registro feito por engano."""
+        """Quantos itens foram achados em cada local. O cancelado fica de fora: é um registro
+        desfeito, não um achado."""
         stmt = (
             select(Item.location_id, func.count())
             .where(Item.status != ItemStatus.CANCELLED)

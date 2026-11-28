@@ -1,6 +1,7 @@
 import { useCatalog } from '../api/catalog'
 import { useLoad } from '../api/hooks'
 import { reportsApi } from '../api/reports'
+import type { LocationCount } from '../api/types'
 import { LoadState, Page } from '../components/Page'
 import './reports.css'
 
@@ -8,7 +9,9 @@ const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFracti
 const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 
 function days(value: number) {
-  return `${decimal.format(value)} ${value === 1 ? 'dia' : 'dias'}`
+  // compara o texto: 1,04 aparece como "1" e também é singular
+  const text = decimal.format(value)
+  return `${text} ${text === '1' ? 'dia' : 'dias'}`
 }
 
 /** Os números do admin (escopo §13): quanto volta ao dono, em quanto tempo, e onde mais se perde
@@ -18,12 +21,20 @@ export function AdminReportsPage() {
   const { locations } = useCatalog()
   const data = report.data
 
+  // a API manda o id do local; o nome vem do catálogo
+  const named = (rows: LocationCount[]) =>
+    rows.map((row) => ({
+      id: row.location_id,
+      name: locations.nameOf(row.location_id),
+      value: row.count,
+    }))
+
   return (
     <Page title="Relatórios" subtitle="Os números de todos os pontos de coleta, desde o começo.">
       <LoadState loading={report.loading && !data} error={report.error} />
       {data && (
         <>
-          <section className="stats" aria-label="Números gerais">
+          <section className="grid stats" aria-label="Números gerais">
             <Stat
               label="Taxa de devolução"
               value={data.return_rate === null ? '—' : percent.format(data.return_rate)}
@@ -47,7 +58,7 @@ export function AdminReportsPage() {
             />
             <Stat
               label="Saíram dos pontos"
-              value={String(data.returned + data.expired + data.disposed)}
+              value={String(data.left)}
               note={`${data.returned} devolvidos, ${data.expired} expirados e ${data.disposed} destinados.`}
             />
           </section>
@@ -55,19 +66,13 @@ export function AdminReportsPage() {
             title="Onde mais se perde"
             unit="relatos de perda"
             empty="Nenhum relato de perda ainda."
-            rows={data.locations.map((row) => ({
-              name: locations.nameOf(row.location_id),
-              value: row.lost_reports,
-            }))}
+            rows={named(data.lost_by_location)}
           />
           <RankedBars
             title="Onde mais se acha"
             unit="itens achados"
             empty="Nenhum item achado ainda."
-            rows={data.locations.map((row) => ({
-              name: locations.nameOf(row.location_id),
-              value: row.found_items,
-            }))}
+            rows={named(data.found_by_location)}
           />
         </>
       )}
@@ -77,7 +82,7 @@ export function AdminReportsPage() {
 
 function Stat({ label, value, note }: { label: string; value: string; note: string }) {
   return (
-    <div className="stat">
+    <div className="card stat">
       <p className="stat-label">{label}</p>
       <p className="stat-value">{value}</p>
       <p className="stat-note">{note}</p>
@@ -85,8 +90,8 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
   )
 }
 
-/** Barras horizontais de uma série só, da maior para a menor. Os locais com zero ficam de fora,
- * e o número de cada barra está escrito ao lado dela. */
+/** Barras horizontais de uma série só, na ordem que a API manda (da maior para a menor, só os
+ * locais com pelo menos um), com o número escrito ao lado de cada barra. */
 function RankedBars({
   title,
   unit,
@@ -96,22 +101,20 @@ function RankedBars({
   title: string
   unit: string
   empty: string
-  rows: { name: string; value: number }[]
+  rows: { id: number; name: string; value: number }[]
 }) {
-  // estável: no empate, fica a ordem que a API mandou (mais perdas, depois o nome)
-  const ranked = rows.filter((row) => row.value > 0).sort((a, b) => b.value - a.value)
-  const max = ranked[0]?.value ?? 0
+  const max = rows[0]?.value ?? 0
 
   return (
     <section className="card">
       <h2>{title}</h2>
       <p className="muted">Por local, em {unit}.</p>
-      {ranked.length === 0 ? (
+      {rows.length === 0 ? (
         <p>{empty}</p>
       ) : (
         <ul className="bars">
-          {ranked.map((row) => (
-            <li key={row.name} title={`${row.name}: ${row.value} ${unit}`}>
+          {rows.map((row) => (
+            <li key={row.id} title={`${row.name}: ${row.value} ${unit}`}>
               <span className="bar-name">{row.name}</span>
               <span className="bar-track" aria-hidden="true">
                 <span className="bar" style={{ width: `${(row.value / max) * 100}%` }} />

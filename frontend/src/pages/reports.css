@@ -1,17 +1,12 @@
-/* os números do topo: um cartão por número, lado a lado enquanto couberem */
+/* os números do topo: cartões do page.css, mais estreitos que os do mural */
 
-.stats {
-  display: grid;
+.grid.stats {
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 12px;
   margin: 16px 0;
 }
 
 .stat {
   padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 
 .stat p {
@@ -23,8 +18,7 @@
   font-size: 15px;
 }
 
-.stat .stat-value {
-  margin: 4px 0;
+.stat-value {
   font-size: 28px;
   font-weight: 600;
   line-height: 1.2;
