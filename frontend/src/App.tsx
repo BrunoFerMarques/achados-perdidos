@@ -8,6 +8,7 @@ import { Page } from './components/Page'
 import { AdminCatalogPage } from './pages/AdminCatalogPage'
 import { AdminDeadlinesPage } from './pages/AdminDeadlinesPage'
 import { AdminPointsPage } from './pages/AdminPointsPage'
+import { AdminReportsPage } from './pages/AdminReportsPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
 import { ClaimItemRoute } from './pages/ClaimItemPage'
 import { DisposalPage } from './pages/DisposalPage'
@@ -100,12 +101,16 @@ function App() {
           element={<RequireRole roles={ADMINS}><AdminPointsPage /></RequireRole>}
         />
         <Route
-          path="/admin/listas"
-          element={<RequireRole roles={ADMINS}><AdminCatalogPage /></RequireRole>}
-        />
-        <Route
-          path="/admin/prazos"
-          element={<RequireRole roles={ADMINS}><AdminDeadlinesPage /></RequireRole>}
+        path="/admin/relatorios"
+        element={<RequireRole roles={ADMINS}><AdminReportsPage /></RequireRole>}
+      />
+      <Route
+        path="/admin/listas"
+        element={<RequireRole roles={ADMINS}><AdminCatalogPage /></RequireRole>}
+      />
+      <Route
+        path="/admin/prazos"
+        element={<RequireRole roles={ADMINS}><AdminDeadlinesPage /></RequireRole>}
         />
         <Route
           path="/admin/usuarios"

@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from datetime import date, datetime
 
-from sqlalchemy import exists, or_, select
+from sqlalchemy import exists, func, or_, select
 
 from domain.claims import ClaimStatus
 from domain.custody import CustodyEvent
@@ -12,6 +12,20 @@ from repositories.base import Repository
 
 class ItemRepository(Repository[Item]):
     model = Item
+
+    def count_by_status(self) -> dict[str, int]:
+        stmt = select(Item.status, func.count()).group_by(Item.status)
+        return dict(self._session.execute(stmt).all())
+
+    def count_found_by_location(self) -> dict[int, int]:
+        """Quantos itens foram achados em cada local. O cancelado fica de fora: é um registro
+        desfeito, não um achado."""
+        stmt = (
+            select(Item.location_id, func.count())
+            .where(Item.status != ItemStatus.CANCELLED)
+            .group_by(Item.location_id)
+        )
+        return dict(self._session.execute(stmt).all())
 
     def get_for_update(self, item_id: int) -> Item | None:
         # locks the row until the commit: two attendants receiving the same item at once run one

@@ -1,0 +1,80 @@
+/* os números do topo: cartões do page.css, mais estreitos que os do mural */
+
+.grid.stats {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  margin: 16px 0;
+}
+
+.stat {
+  padding: 16px;
+}
+
+.stat p {
+  margin: 0;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.stat-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* barras de uma série só: o nome, a barra (crescendo de uma base reta, ponta arredondada) e o
+   número; no celular, a barra desce para baixo do nome */
+
+.bars {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 14rem) 1fr minmax(3ch, auto);
+  gap: 12px;
+  align-items: center;
+  padding: 6px 4px;
+  border-radius: 6px;
+}
+
+.bars li:hover {
+  background: var(--bg);
+}
+
+.bar-track {
+  display: block;
+}
+
+.bar {
+  display: block;
+  min-width: 2px;
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: var(--primary);
+}
+
+.bar-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .bars li {
+    grid-template-columns: 1fr minmax(3ch, auto);
+    gap: 4px 12px;
+  }
+
+  .bar-name {
+    grid-column: 1 / -1;
+  }
+}

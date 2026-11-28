@@ -150,3 +150,8 @@ def can_access_lost_report(actor: Actor, owner_id: int) -> bool:
 
 def can_use_notifications(actor: Actor) -> bool:
     return actor.role == Role.USUARIO
+
+
+def can_view_reports(actor: Actor) -> bool:
+    # os números juntam todos os pontos, então são do admin (scope §13)
+    return actor.role == Role.ADMIN

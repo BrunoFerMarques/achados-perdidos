@@ -61,6 +61,14 @@ MAX_QUESTIONS = 5
 PUBLIC_STATUSES = frozenset({ItemStatus.AVAILABLE, ItemStatus.IN_TRANSFER})
 
 
+# reports (scope §13): already at a collection point and not gone from it yet
+IN_CUSTODY_STATUSES = frozenset(
+    {ItemStatus.IN_TRIAGE, ItemStatus.AVAILABLE, ItemStatus.IN_TRANSFER, ItemStatus.RESERVED}
+)
+# gone from the point for good: back to its owner, or past its deadline and then disposed of
+LEFT_POINT_STATUSES = frozenset({ItemStatus.RETURNED, ItemStatus.EXPIRED, ItemStatus.DISPOSED})
+
+
 # RN52: a document's description has personal data, so the listing shows a fixed text instead;
 # the name on the document goes into a verification question
 DOCUMENTS_CATEGORY = "Documentos"
