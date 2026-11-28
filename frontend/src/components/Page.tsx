@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Icon } from './Icon'
 import './page.css'
 
 /** Moldura das telas: título, uma linha de apoio opcional e o conteúdo. Com `narrow`, a coluna
@@ -28,4 +29,16 @@ export function LoadState({ loading, error }: { loading: boolean; error: string 
   if (error) return <p role="alert" className="error">{error}</p>
   if (loading) return <p className="muted">Carregando…</p>
   return null
+}
+
+/** A lista vazia: um ícone num círculo e o recado, no meio, em vez de uma linha solta. */
+export function Empty({ children }: { children: ReactNode }) {
+  return (
+    <div className="empty">
+      <span className="icon-circle">
+        <Icon name="box" size={22} />
+      </span>
+      <span>{children}</span>
+    </div>
+  )
 }

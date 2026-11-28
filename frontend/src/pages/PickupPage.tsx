@@ -4,7 +4,7 @@ import { useAction, useLoad, type Feedback } from '../api/hooks'
 import { pointsApi } from '../api/points'
 import type { ClaimPickup } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { formatDateTime, isPast } from '../labels'
 
 /** Retirada no balcão: escolhe o balcão, acha quem veio buscar qual item, digita o código
@@ -53,7 +53,7 @@ export function PickupPage() {
       <FeedbackLine feedback={done} />
       {!points.loading && <LoadState loading={queue.loading} error={queue.error} />}
       {queue.data && counter !== null && waiting.length === 0 && (
-        <p>Ninguém aguardando retirada neste balcão.</p>
+        <Empty>Ninguém aguardando retirada neste balcão.</Empty>
       )}
       {counter !== null &&
         waiting.map((claim) => (

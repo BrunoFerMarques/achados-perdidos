@@ -4,7 +4,7 @@ import { transfersApi } from '../api/items'
 import { pointsApi, usePoints } from '../api/points'
 import type { CollectionPoint, ItemTransfer } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { formatDate } from '../labels'
 
 /** Transferência entre pontos: a origem envia e o destino confirma a chegada. A API confere
@@ -32,7 +32,7 @@ export function TransfersPage() {
         loading={transfers.loading || myPoints.loading}
         error={transfers.error || myPoints.error}
       />
-      {transfers.data?.length === 0 && <p>Nenhum item a caminho dos seus pontos.</p>}
+      {transfers.data?.length === 0 && <Empty>Nenhum item a caminho dos seus pontos.</Empty>}
       {transfers.data && transfers.data.length > 0 && (
         <table>
           <thead>

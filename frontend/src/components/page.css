@@ -1,28 +1,43 @@
 .page {
-  max-width: 1080px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 32px 24px 64px;
+  padding: 40px 24px 72px;
 }
 
+/* as telas de um formulário só (entrar, criar conta) ficam numa coluna no meio */
 .page.narrow {
   max-width: 460px;
+  padding-top: 56px;
+}
+
+.page.narrow h1 {
+  text-align: center;
+}
+
+.page.narrow > p {
+  color: var(--muted);
+  text-align: center;
 }
 
 .page h1 {
-  margin-bottom: 20px;
-  font-size: 30px;
-  line-height: 1.2;
+  margin: 0 0 24px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.15;
 }
 
 .page h2 {
-  margin: 28px 0 8px;
-  font-size: 20px;
+  margin: 32px 0 10px;
+  font-size: 19px;
+  font-weight: 600;
   line-height: 1.3;
 }
 
 .page .subtitle {
-  margin: -12px 0 20px;
+  max-width: 680px;
+  margin: -14px 0 28px;
   color: var(--muted);
+  font-size: 17px;
 }
 
 .muted {
@@ -35,14 +50,20 @@
 .card,
 .page > form {
   margin: 16px 0;
-  padding: 20px;
+  padding: 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .page > form {
   max-width: 720px;
+}
+
+.page.narrow > form {
+  padding: 28px;
+  box-shadow: var(--shadow);
 }
 
 .card > :first-child,
@@ -54,10 +75,14 @@
   margin-bottom: 0;
 }
 
+.card h2 {
+  font-size: 18px;
+}
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 18px;
   margin: 20px 0;
   padding: 0;
   list-style: none;
@@ -77,18 +102,20 @@
 
 .chip {
   align-self: flex-start;
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary-dark);
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 /* formulários */
 
 .page label {
   display: block;
-  margin: 14px 0;
+  margin: 16px 0;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -97,18 +124,37 @@
 .page textarea {
   display: block;
   width: 100%;
-  margin-top: 4px;
-  padding: 9px 12px;
+  margin-top: 6px;
+  padding: 10px 13px;
   border: 1px solid var(--field-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
+  font-size: 15px;
   font-weight: 400;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.page input:hover,
+.page select:hover,
+.page textarea:hover {
+  border-color: #9aa6a1;
+}
+
+/* o campo em uso ganha um anel verde em vez do contorno grosso */
+.page input:focus-visible,
+.page select:focus-visible,
+.page textarea:focus-visible {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: var(--ring);
 }
 
 .page textarea {
-  min-height: 88px;
+  min-height: 96px;
   resize: vertical;
 }
 
@@ -122,24 +168,30 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  font-size: 15px;
   font-weight: 400;
 }
 
 .page label.check input {
-  width: auto;
+  width: 18px;
+  height: 18px;
   margin: 0;
+  accent-color: var(--primary);
 }
 
 .page fieldset {
-  margin: 12px 0;
-  padding: 4px 16px 16px;
+  margin: 14px 0;
+  padding: 6px 18px 18px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
+  background: var(--primary-tint);
 }
 
 .page legend {
   padding: 0 6px;
   color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .filters {
@@ -156,22 +208,37 @@
 
 .button,
 .page button {
-  display: inline-block;
-  padding: 9px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
   border: 1px solid var(--field-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
+  font-size: 15px;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.1s;
 }
 
 .button:hover,
 .page button:hover {
+  border-color: #9aa6a1;
   background: var(--bg);
+}
+
+.button:active,
+.page button:active {
+  transform: translateY(1px);
 }
 
 .button.primary,
@@ -179,30 +246,51 @@
   border-color: var(--primary);
   background: var(--primary);
   color: #fff;
+  box-shadow: 0 1px 2px rgb(10 83 65 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
 .button.primary:hover,
 .page button[type='submit']:hover {
+  border-color: var(--primary-dark);
   background: var(--primary-dark);
+}
+
+/* o verde clarinho: a ação certa, mas sem pesar quando aparece em cada cartão */
+.button.soft {
+  border-color: transparent;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.button.soft:hover {
+  border-color: transparent;
+  background: #cfeadf;
 }
 
 /* o que não tem volta (excluir a conta) fica vermelho */
 .page button.danger {
-  border-color: var(--error);
+  border-color: #e8b4ae;
   color: var(--error);
 }
 
 .page button.danger:hover {
+  border-color: var(--error);
   background: var(--error-soft);
 }
 
 .page button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
 }
 
 .page form > button {
   margin-top: 12px;
+}
+
+/* nas telas estreitas, o botão de enviar ocupa a largura do formulário */
+.page.narrow form > button[type='submit'] {
+  width: 100%;
 }
 
 .actions {
@@ -220,7 +308,8 @@
   gap: 8px;
 }
 
-.page .inline select {
+.page .inline select,
+.page .inline input {
   width: auto;
   max-width: 100%;
   margin: 0;
@@ -234,26 +323,51 @@
   margin-top: 16px;
 }
 
-/* tabelas: no celular, rolam para o lado */
+/* tabelas: uma caixa branca com o cabeçalho em cinza; no celular, rolam para o lado */
 
 .page table {
   display: block;
   overflow-x: auto;
-  margin-top: 12px;
-  border-collapse: collapse;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .page th,
 .page td {
-  padding: 10px 24px 10px 0;
+  padding: 12px 20px;
   border-bottom: 1px solid var(--border);
+  font-size: 15px;
   text-align: left;
   vertical-align: top;
 }
 
+.page tr:last-child td {
+  border-bottom: 0;
+}
+
 .page th {
+  background: var(--primary-tint);
   color: var(--muted);
+  font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.page tbody tr:hover td {
+  background: #fafcfb;
+}
+
+.page td button {
+  padding: 7px 14px;
+  font-size: 14px;
 }
 
 /* mensagens */
@@ -261,16 +375,20 @@
 .error,
 .ok {
   margin: 12px 0;
-  padding: 10px 14px;
-  border-radius: 8px;
+  padding: 11px 14px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 15px;
 }
 
 .error {
+  border-color: #f3c9c4;
   background: var(--error-soft);
   color: var(--error);
 }
 
 .ok {
+  border-color: #bfe0cb;
   background: var(--ok-soft);
   color: var(--ok);
 }
@@ -284,4 +402,43 @@
 /* aviso já lido: continua na lista, mas apagado */
 .card.read {
   opacity: 0.65;
+}
+
+/* a lista vazia: um ícone num círculo e o recado, no meio */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 48px 24px;
+  border: 1px dashed var(--field-border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty strong {
+  color: var(--text);
+  font-size: 17px;
+}
+
+.empty .icon-circle {
+  margin-bottom: 8px;
+}
+
+.icon-circle {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* tabela dentro de um cartão: o cartão já é a caixa */
+.card table {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }

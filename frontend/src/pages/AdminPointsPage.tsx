@@ -5,7 +5,7 @@ import { pointsApi } from '../api/points'
 import type { CollectionPoint, User } from '../api/types'
 import { usersApi } from '../api/users'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 
 /** Pontos de coleta e quem atende em cada um (RN40). */
 export function AdminPointsPage() {
@@ -22,7 +22,7 @@ export function AdminPointsPage() {
         loading={(points.loading && !points.data) || users.loading}
         error={points.error || users.error}
       />
-      {points.data?.length === 0 && <p>Nenhum ponto de coleta ainda.</p>}
+      {points.data?.length === 0 && <Empty>Nenhum ponto de coleta ainda.</Empty>}
       {users.data && attendants.length === 0 && (
         <p>
           Nenhuma conta é de atendente ainda. Mude o papel em{' '}

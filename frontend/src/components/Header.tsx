@@ -4,7 +4,16 @@ import { useUnreadCount } from '../api/notifications'
 import { ADMINS, CLAIMANTS, STAFF } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import { ROLE } from '../labels'
+import { Icon } from './Icon'
 import './header.css'
+
+// "Ana Lima Souza" vira "AS": a primeira letra do primeiro e do último nome
+function initials(name: string) {
+  const words = name.trim().split(/\s+/)
+  const first = words[0]?.[0] ?? ''
+  const last = words.length > 1 ? words[words.length - 1][0] : ''
+  return (first + last).toUpperCase()
+}
 
 /** Cabeçalho de todas as telas. O menu muda com o papel, mas quem protege é a API. */
 export function Header() {
@@ -31,7 +40,7 @@ export function Header() {
         </Link>
         {/* o menu da equipe é comprido e ganha uma linha só para ele */}
         <nav aria-label="Menu principal" className={isStaff ? 'own-line' : undefined}>
-          <div className="nav-group">
+          <div className="nav-group" data-label="Geral">
             <NavLink to="/" end>
               Mural
             </NavLink>
@@ -47,14 +56,15 @@ export function Header() {
                 <NavLink to="/reivindicacoes">Minhas reivindicações</NavLink>
                 {/* o número só aparece quando há aviso sem ler */}
                 <NavLink to="/avisos" aria-label={unread > 0 ? `Avisos, ${unread} sem ler` : 'Avisos'}>
-                  🔔 Avisos
+                  <Icon name="bell" size={17} />
+                  Avisos
                   {unread > 0 && <span className="badge">{unread}</span>}
                 </NavLink>
               </>
             )}
           </div>
           {isStaff && (
-            <div className="nav-group">
+            <div className="nav-group" data-label="Atendimento">
               <NavLink to="/atendimento/recebimento">Receber</NavLink>
               <NavLink to="/atendimento/registrar">Registrar no balcão</NavLink>
               <NavLink to="/atendimento/triagem">Triagem</NavLink>
@@ -66,7 +76,7 @@ export function Header() {
             </div>
           )}
           {user && ADMINS.includes(user.role) && (
-            <div className="nav-group">
+            <div className="nav-group" data-label="Administração">
               <NavLink to="/admin/pontos">Pontos</NavLink>
               <NavLink to="/admin/usuarios">Usuários</NavLink>
               <NavLink to="/admin/listas">Listas</NavLink>
@@ -79,8 +89,15 @@ export function Header() {
           <div className="session">
             {user ? (
               <>
-                <Link to="/minha-conta" className="session-name" title="Minha conta">
-                  {user.name} ({ROLE[user.role]})
+                {/* só o primeiro nome cabe ao lado do menu; o inteiro fica na dica e na Minha conta */}
+                <Link to="/minha-conta" className="session-name" title={`${user.name}: minha conta`}>
+                  <span className="avatar" aria-hidden="true">
+                    {initials(user.name)}
+                  </span>
+                  <span>
+                    {user.name.trim().split(/\s+/)[0]}
+                    <small>{ROLE[user.role]}</small>
+                  </span>
                 </Link>
                 <button type="button" className="button" onClick={handleLogout}>
                   Sair

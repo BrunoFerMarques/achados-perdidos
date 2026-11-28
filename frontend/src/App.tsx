@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth'
 import { RequireRole } from './auth/RequireRole'
 import { ADMINS, CLAIMANTS, STAFF } from './auth/roles'
+import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Page } from './components/Page'
 import { AdminCatalogPage } from './pages/AdminCatalogPage'
@@ -115,6 +116,7 @@ function App() {
           element={<Page title="Página não encontrada">Confira o endereço.</Page>}
         />
       </Routes>
+      <Footer />
     </>
   )
 }

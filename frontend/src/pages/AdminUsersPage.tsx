@@ -4,7 +4,7 @@ import type { Role, User } from '../api/types'
 import { usersApi } from '../api/users'
 import { useAuth } from '../auth/useAuth'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { ROLE } from '../labels'
 
 /** As contas do site: mudar o papel e desbloquear (RN16). */
@@ -25,7 +25,7 @@ export function AdminUsersPage() {
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
       </label>
       <LoadState loading={users.loading && !users.data} error={users.error} />
-      {found?.length === 0 && <p>Nenhuma conta encontrada.</p>}
+      {found?.length === 0 && <Empty>Nenhuma conta encontrada.</Empty>}
       {found && found.length > 0 && (
         <table>
           <thead>
