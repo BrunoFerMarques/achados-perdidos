@@ -12,6 +12,7 @@ from domain.items import (
     PUBLIC_STATUSES,
     ItemStatus,
     accepts_claims,
+    changes_documents_category,
     public_text,
     transition,
 )
@@ -198,6 +199,24 @@ def test_rn50_only_items_on_a_shelf_or_on_their_way_are_public(status, public):
 # RN52: a document's description has personal data; the listing shows a fixed text instead
 def test_rn52_a_document_shows_only_the_fixed_text():
     assert public_text(DOCUMENTS_CATEGORY, "RG de João Silva") == DOCUMENT_TEXT
+
+
+@pytest.mark.parametrize(
+    ("name", "new_name", "active", "changes"),
+    [
+        (DOCUMENTS_CATEGORY, "Documentos pessoais", None, True),
+        (DOCUMENTS_CATEGORY, None, False, True),
+        (DOCUMENTS_CATEGORY, "RG", True, True),
+        # o que mantém a categoria como está pode
+        (DOCUMENTS_CATEGORY, DOCUMENTS_CATEGORY, None, False),
+        (DOCUMENTS_CATEGORY, None, True, False),
+        (DOCUMENTS_CATEGORY, None, None, False),
+        # as outras categorias mudam à vontade
+        ("Chaves", "Chaveiros", False, False),
+    ],
+)
+def test_rn52_documents_category_is_not_renamed_nor_deactivated(name, new_name, active, changes):
+    assert changes_documents_category(name, new_name, active) is changes
 
 
 def test_any_other_category_shows_its_own_description():

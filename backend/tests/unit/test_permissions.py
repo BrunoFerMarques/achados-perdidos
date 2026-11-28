@@ -9,6 +9,7 @@ from domain.permissions import (
     can_change_role,
     can_claim,
     can_list_users,
+    can_manage_catalog,
     can_manage_collection_points,
     can_manage_user,
     can_operate_item,
@@ -87,6 +88,15 @@ def test_only_admin_unblocks_users(role, allowed):
 def test_only_admin_manages_collection_points(role, allowed):
     # RN40
     assert can_manage_collection_points(FakeActor(OWN_ID, role)) is allowed
+
+
+@pytest.mark.parametrize(
+    ("role", "allowed"),
+    [(Role.USUARIO, False), (Role.ATENDENTE, False), (Role.ADMIN, True)],
+)
+def test_only_admin_manages_the_catalog(role, allowed):
+    # §8: categorias, locais e cores valem para todos os pontos
+    assert can_manage_catalog(FakeActor(OWN_ID, role)) is allowed
 
 
 @pytest.mark.parametrize(
