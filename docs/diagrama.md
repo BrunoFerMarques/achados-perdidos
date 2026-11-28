@@ -72,7 +72,7 @@ Todas essas regras podem ser cobertas por testes automatizados (ver [seção 15]
 | Item                      | Objeto achado e registrado no sistema                                                                    |
 | Relato de perda           | Registro feito por quem perdeu algo, descrevendo o objeto                                                |
 | Reivindicação             | Pedido de um usuário afirmando ser dono de um item                                                       |
-| Perguntas de verificação  | Perguntas sobre detalhes do item cujas respostas só o achador e o dono conhecem. Nunca são públicas      |
+| Perguntas de verificação  | Perguntas sobre detalhes do item que só o dono sabe responder, escritas pelo atendente com o objeto em mãos. Nunca são públicas |
 | Ponto de coleta           | Local físico onde os itens ficam guardados (portaria, secretaria, biblioteca...)                         |
 | Local                     | Lugar onde um objeto foi achado ou perdido (Bloco A, Biblioteca, Restaurante Universitário...)           |
 | Custódia                  | Responsabilidade física sobre o item. Sempre pertence a um ponto de coleta ou está em trânsito entre dois |
@@ -86,12 +86,13 @@ Todas essas regras podem ser cobertas por testes automatizados (ver [seção 15]
 
 ### 4.1 Encontrei um objeto
 
-1. O usuário registra o item informando categoria, descrição, cor, local e data em que o achou, ponto de coleta onde vai entregá-lo e de 2 a 5 perguntas de verificação com as respostas.
+1. O usuário registra o item informando categoria, descrição, cor, local e data em que o achou e o ponto de coleta onde vai entregá-lo. Ele não escreve perguntas: o achador não é o dono, e quem sabe as respostas poderia passá-las adiante.
 2. O item fica `REGISTRADO` e ainda não aparece na listagem pública.
-3. O usuário leva o objeto ao ponto de coleta. O atendente confirma o recebimento e o item passa a `DISPONIVEL`, entrando na listagem pública.
-4. O sistema calcula o match com os relatos de perda ativos e notifica os prováveis donos.
+3. O usuário leva o objeto ao ponto de coleta. O atendente confirma o recebimento e o item passa a `EM_TRIAGEM`: já está sob custódia do ponto, mas ainda fora da listagem pública.
+4. Com o objeto em mãos, o atendente escreve de 2 a 5 perguntas de verificação com as respostas. O item passa a `DISPONIVEL` e entra na listagem pública.
+5. O sistema calcula o match com os relatos de perda ativos e notifica os prováveis donos.
 
-> **Alternativa:** alguém deixa um objeto na portaria sem se cadastrar. O atendente registra o item diretamente e ele já nasce `DISPONIVEL`.
+> **Alternativa:** alguém deixa um objeto na portaria sem se cadastrar. O atendente registra o item diretamente, e ele já nasce `EM_TRIAGEM` no ponto desse atendente; daí segue como no passo 4.
 
 ### 4.2 Perdi um objeto
 
@@ -119,8 +120,9 @@ Todas essas regras podem ser cobertas por testes automatizados (ver [seção 15]
 ```mermaid
 stateDiagram-v2
     [*] --> REGISTRADO: usuário registra
-    [*] --> DISPONIVEL: atendente registra direto no ponto
-    REGISTRADO --> DISPONIVEL: atendente confirma recebimento
+    [*] --> EM_TRIAGEM: atendente registra direto no ponto
+    REGISTRADO --> EM_TRIAGEM: atendente confirma recebimento
+    EM_TRIAGEM --> DISPONIVEL: atendente cadastra as perguntas
     REGISTRADO --> CANCELADO: achador cancela ou prazo de entrega vence
     DISPONIVEL --> EM_TRANSFERENCIA: atendente de origem envia
     EM_TRANSFERENCIA --> DISPONIVEL: atendente de destino confirma chegada
@@ -137,6 +139,7 @@ stateDiagram-v2
 | Estado             | Significado                                          | Na listagem pública | Aceita nova reivindicação |
 | ------------------ | ---------------------------------------------------- | :-----------------: | :-----------------------: |
 | `REGISTRADO`       | Cadastrado, ainda não entregue no ponto de coleta    | Não                 | Não                       |
+| `EM_TRIAGEM`       | No ponto de coleta, esperando as perguntas do atendente | Não              | Não                       |
 | `DISPONIVEL`       | Guardado em um ponto de coleta                       | Sim                 | Sim                       |
 | `EM_TRANSFERENCIA` | Saiu de um ponto de coleta e ainda não chegou ao outro | Sim               | Sim                       |
 | `RESERVADO`        | Reivindicação aprovada, aguardando retirada          | Não                 | Não                       |
@@ -148,9 +151,9 @@ stateDiagram-v2
 ### Regras
 
 - **RN01**: Transições que não estão no diagrama são proibidas e devem retornar erro.
-- **RN02**: Qualquer atendente pode confirmar o recebimento de um item `REGISTRADO`. O item fica sob custódia do ponto desse atendente, mesmo que o achador tenha indicado outro.
+- **RN02**: Qualquer atendente pode confirmar o recebimento de um item `REGISTRADO`. O item fica sob custódia do ponto desse atendente, mesmo que o achador tenha indicado outro, e passa a `EM_TRIAGEM`.
 - **RN03**: Um item `REGISTRADO` que não for recebido em **7 dias** é cancelado automaticamente.
-- **RN04**: O prazo de custódia é de **60 dias** a partir do recebimento. O item só expira se estiver `DISPONIVEL` e sem nenhuma reivindicação `PENDENTE`.
+- **RN04**: O prazo de custódia é de **60 dias** a partir do recebimento, porque desde ali o objeto está no ponto. O item só expira se estiver `DISPONIVEL` e sem nenhuma reivindicação `PENDENTE`. Um item `EM_TRIAGEM` não expira nem é cancelado: espera na fila da triagem até o atendente cadastrar as perguntas.
 - **RN05**: A transferência é iniciada por um atendente do ponto de origem e concluída por um atendente do ponto de destino. Um item `RESERVADO` não pode ser transferido.
 - **RN06**: Cada mudança de estado gera um registro no histórico de custódia (ver [seção 9](#9-custódia-e-retirada)).
 
@@ -190,7 +193,7 @@ Uma reivindicação é considerada **ativa** enquanto está `PENDENTE` ou `APROV
 
 ## 7. Verificação de posse
 
-Quem registra o item cadastra perguntas cujas respostas não aparecem no anúncio público. Exemplos:
+O atendente, com o objeto em mãos, cadastra perguntas cujas respostas não aparecem no anúncio público. Exemplos:
 
 - "Qual a cor da capinha?" → `azul`
 - "Tem algum adesivo? Qual?" → `banda queen`
@@ -212,7 +215,7 @@ Quem registra o item cadastra perguntas cujas respostas não aparecem no anúnci
 
 ### Regras
 
-- **RN20**: Todo item tem de 2 a 5 perguntas de verificação.
+- **RN20**: Todo item `DISPONIVEL` tem de 2 a 5 perguntas de verificação. Quem as escreve é o atendente, na triagem: o item só sai de `EM_TRIAGEM` com elas, e elas não mudam depois. O achador não escreve as perguntas nem vê as respostas, nem depois de virar atendente.
 - **RN21**: O reivindicante nunca vê a nota nem quais respostas errou, só o resultado ("em análise" ou "rejeitada"). Isso dificulta tentativas por força bruta.
 - **RN22**: O atendente vê a nota, as respostas dadas e as esperadas, e decide se aprova ou rejeita.
 - **RN23**: As respostas esperadas nunca aparecem em nenhuma tela pública nem para o reivindicante.
@@ -261,11 +264,11 @@ A pontuação vai de 0 a 1. Com **0,60 ou mais**, o dono do relato é notificado
 ### Pontos de coleta
 
 - **RN40**: O administrador cadastra os pontos de coleta e vincula atendentes a eles. Um atendente pode atender mais de um ponto.
-- **RN41**: O atendente só opera itens que estão nos seus pontos (recebimento, análise, retirada, transferência).
+- **RN41**: O atendente só opera itens que estão nos seus pontos (recebimento, triagem, análise, retirada, transferência).
 
 ### Histórico de custódia
 
-- **RN42**: Cada evento gera um registro com data e hora, responsável, ponto de coleta e tipo: `REGISTRO`, `RECEBIMENTO`, `TRANSFERENCIA_SAIDA`, `TRANSFERENCIA_CHEGADA`, `RESERVA`, `LIBERACAO`, `DEVOLUCAO`, `EXPIRACAO`, `DESTINACAO`, `CANCELAMENTO`. `LIBERACAO` é a volta de `RESERVADO` para `DISPONIVEL` (prazo de retirada vencido ou reivindicação aprovada cancelada); decisão provisória do grupo, a confirmar.
+- **RN42**: Cada evento gera um registro com data e hora, responsável, ponto de coleta e tipo: `REGISTRO`, `RECEBIMENTO`, `PUBLICACAO`, `TRANSFERENCIA_SAIDA`, `TRANSFERENCIA_CHEGADA`, `RESERVA`, `LIBERACAO`, `DEVOLUCAO`, `EXPIRACAO`, `DESTINACAO`, `CANCELAMENTO`. `PUBLICACAO` é a saída de `EM_TRIAGEM` para `DISPONIVEL`, quando o atendente cadastra as perguntas. `LIBERACAO` é a volta de `RESERVADO` para `DISPONIVEL` (prazo de retirada vencido ou reivindicação aprovada cancelada); decisão provisória do grupo, a confirmar.
 - **RN43**: O histórico é imutável: os registros não podem ser editados nem apagados.
 
 ### Retirada
@@ -279,8 +282,8 @@ A pontuação vai de 0 a 1. Com **0,60 ou mais**, o dono do relato é notificado
 ## 10. Privacidade
 
 - **RN50**: A listagem pública mostra categoria, descrição, cor, local e data em que o item foi achado e ponto de coleta. Ela **nunca** mostra as perguntas de verificação, as respostas nem o nome ou contato do achador.
-- **RN51**: Ao registrar o item, o achador é orientado a não colocar detalhes identificadores na descrição pública. O atendente pode editar a descrição no recebimento.
-- **RN52**: Na categoria "Documentos", a listagem pública não mostra a descrição: mostra só "Documento de identificação", e a busca por texto não procura nos documentos. O nome que está no documento entra como uma pergunta de verificação (RN20), nunca na descrição.
+- **RN51**: Ao registrar o item, o achador é orientado a não colocar detalhes identificadores na descrição pública; esses detalhes o atendente confere no objeto e usa nas perguntas. O atendente pode editar a descrição no recebimento.
+- **RN52**: Na categoria "Documentos", a listagem pública não mostra a descrição: mostra só "Documento de identificação", e a busca por texto não procura nos documentos. O nome que está no documento entra como uma pergunta de verificação escrita pelo atendente (RN20), nunca na descrição.
 - **RN53**: O achador acompanha apenas o estado do item e não vê quem o reivindicou. O reivindicante vê apenas o estado da sua reivindicação, o ponto de coleta e o código de retirada.
 
 ---
@@ -294,6 +297,7 @@ A pontuação vai de 0 a 1. Com **0,60 ou mais**, o dono do relato é notificado
 | Relatar perda                               | Não       | Sim     | Não            | Não   |
 | Reivindicar item                            | Não       | Sim     | Não            | Não   |
 | Confirmar recebimento                       | Não       | Não     | Seus pontos    | Sim   |
+| Cadastrar as perguntas (triagem)            | Não       | Não     | Seus pontos    | Sim   |
 | Analisar reivindicação                      | Não       | Não     | Seus pontos    | Sim   |
 | Validar retirada                            | Não       | Não     | Seus pontos    | Sim   |
 | Transferir item                             | Não       | Não     | Seus pontos    | Sim   |
@@ -366,7 +370,7 @@ O desenvolvimento é incremental: cada entrega termina com algo funcionando que 
 | Entrega | Conteúdo                                                                                      | Demonstração                                                    |
 | :-----: | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | 1       | Estrutura do repositório, CI rodando os testes, autenticação, papéis, cadastros base           | Login com cada papel                                            |
-| 2       | Registro de item, recebimento, listagem pública, transferência, histórico                     | Achador registra, atendente recebe e o item aparece na listagem |
+| 2       | Registro de item, recebimento, triagem, listagem pública, transferência, histórico            | Achador registra, atendente recebe, escreve as perguntas e o item aparece na listagem |
 | 3       | Reivindicação, verificação, análise, bloqueio, código de retirada, devolução                  | Fluxo completo até a devolução                                  |
 | 4       | Prazos automáticos, relato de perda, match, notificações                                      | Relato gera notificação quando chega um item compatível         |
 | 5       | Extras e ajustes finais                                                                       | Sistema completo                                                |
@@ -403,4 +407,4 @@ A entrega 1 é feita em conjunto. Todo pull request é revisado por outra pessoa
 | Bloqueio                     | Unitário    | 3 falhas em 30 dias bloqueiam; rejeição por "devolvido a outra pessoa" não conta; a janela de 30 dias se move com o tempo |
 | Permissões                   | Integração  | Atendente de outro ponto recebe erro 403 ao tentar operar o item                                       |
 | Notificações                 | Integração  | O mesmo par relato × item não gera uma segunda notificação                                             |
-| Fluxo completo               | End-to-end  | Registrar → receber → reivindicar → aprovar → retirar                                                  |
+| Fluxo completo               | End-to-end  | Registrar → receber → cadastrar as perguntas → reivindicar → aprovar → retirar                         |
