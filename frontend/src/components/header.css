@@ -1,14 +1,19 @@
+/* o topo fica preso ao rolar, com um fundo meio transparente */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  background: rgb(255 255 255 / 0.86);
+  backdrop-filter: saturate(1.6) blur(12px);
 }
 
 .header-inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 24px;
-  max-width: 1080px;
+  gap: 8px 20px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 12px 24px;
 }
@@ -17,58 +22,74 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--primary-dark);
-  font-size: 18px;
-  font-weight: 600;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   text-decoration: none;
+}
+
+.brand img {
+  border-radius: 9px;
+  box-shadow: 0 4px 10px -4px rgb(15 110 86 / 0.6);
 }
 
 .header nav,
 .nav-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 2px;
 }
 
-/* geral, atendimento e administração: um traço separa os grupos */
-.nav-group + .nav-group {
-  margin-left: 6px;
-  padding-left: 10px;
-  border-left: 1px solid var(--border);
-}
-
-/* o order põe o menu depois do nome e do Sair, que sobem para a linha do logo */
+/* o menu da equipe não cabe numa linha: o order o põe depois do nome e do Sair, que sobem
+   para a linha do logo, e cada grupo vira uma linha com o nome dele na frente */
 .header nav.own-line {
+  display: grid;
   order: 1;
   flex-basis: 100%;
+  gap: 2px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
 }
 
-/* o texto do primeiro link fica alinhado com o logo */
-.header nav.own-line .nav-group:first-child {
-  margin-left: -10px;
+.header nav.own-line .nav-group {
+  align-items: center;
 }
 
-/* quando os três não cabem lado a lado, cada grupo ocupa a própria linha */
-@media (max-width: 1000px) {
-  .header nav.own-line .nav-group {
-    flex-basis: 100%;
-    margin-left: -10px;
-    padding-left: 0;
-    border-left: 0;
-  }
+.header nav.own-line .nav-group::before {
+  width: 112px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  content: attr(data-label);
+}
+
+/* com três linhas, o topo preso tomaria muito da tela */
+.header:has(nav.own-line) {
+  position: static;
 }
 
 .header nav a {
-  padding: 6px 10px;
-  border-radius: 8px;
-  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 500;
+  white-space: nowrap;
   text-decoration: none;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .header nav a:hover {
   background: var(--bg);
+  color: var(--text);
 }
 
 /* o NavLink põe a classe active no link da tela aberta */
@@ -82,40 +103,60 @@
 .session {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   margin-left: auto;
 }
 
 .session .button {
-  padding: 6px 14px;
+  padding: 7px 16px;
   font-size: 15px;
 }
 
+/* o nome leva à Minha conta: a bolinha com as iniciais, o nome e o papel embaixo */
 .session-name {
-  color: var(--muted);
-  font-size: 15px;
-}
-
-/* o nome leva à Minha conta, mas continua com cara de nome, não de link azul */
-a.session-name {
-  text-decoration: none;
-}
-
-a.session-name:hover {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
   color: var(--text);
-  text-decoration: underline;
+  font-size: 14px;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.session-name:hover {
+  background: var(--bg);
+}
+
+.session-name small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 /* o número de avisos sem ler, ao lado do sino */
 .badge {
   display: inline-block;
   min-width: 20px;
-  margin-left: 6px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--error);
   color: #fff;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 20px;
   text-align: center;
