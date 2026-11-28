@@ -354,7 +354,7 @@ No MVP, os parâmetros ficam em um arquivo de configuração. Uma tela de admini
 - [ ] Fotos dos itens, com moderação pelo atendente
 - [ ] Tela de administração dos parâmetros
 - [ ] Relatórios: locais com mais perdas, taxa de devolução, tempo médio até a devolução
-  - **Locais com mais perdas:** relatos de perda por local, em qualquer estado, e ao lado os itens achados em cada um (sem os cancelados, que nunca chegaram ao balcão).
+  - **Locais com mais perdas:** relatos de perda por local, em qualquer estado, e, numa lista à parte, os itens achados por local (sem os cancelados: um registro desfeito não é um achado).
   - **Taxa de devolução:** dos itens que já saíram de um ponto (`DEVOLVIDO`, `EXPIRADO` ou `DESTINADO`), a parte devolvida. Os que ainda estão num ponto não contam; sem nenhum item fora de um ponto, não há taxa.
   - **Tempo médio até a devolução:** do recebimento no balcão até a retirada pelo dono, só dos itens devolvidos.
 - [ ] Reputação de usuários
