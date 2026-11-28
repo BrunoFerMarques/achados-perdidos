@@ -67,6 +67,7 @@ export function Header() {
             <div className="nav-group">
               <NavLink to="/admin/pontos">Pontos</NavLink>
               <NavLink to="/admin/usuarios">Usuários</NavLink>
+              <NavLink to="/admin/relatorios">Relatórios</NavLink>
             </div>
           )}
         </nav>

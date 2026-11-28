@@ -226,3 +226,17 @@ export type Notification = {
   item_available: boolean
   item: PublicItem
 }
+
+// os relatórios do admin (ReportOut): a taxa vai de 0 a 1, e ela e a média ficam null enquanto
+// nenhum item saiu do ponto ou voltou ao dono
+export type LocationCount = { location_id: number; lost_reports: number; found_items: number }
+
+export type Report = {
+  locations: LocationCount[]
+  in_custody: number
+  returned: number
+  expired: number
+  disposed: number
+  return_rate: number | null
+  average_days_to_return: number | null
+}
