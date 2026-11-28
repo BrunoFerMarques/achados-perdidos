@@ -12,6 +12,7 @@ from domain.errors import (
     LocationNotFound,
 )
 from domain.permissions import (
+    can_cancel_registration,
     can_dispose_items,
     can_operate_item,
     can_receive_items,
@@ -160,6 +161,16 @@ class ItemService:
     def list_in_transfer(self, actor: User) -> Sequence[Item]:
         ensure(can_transfer_items(actor))
         return self._uow.items.list_in_transfer(self._staff_point_ids(actor))
+
+    def cancel(self, actor: User, item_id: int) -> Item:
+        item = self._uow.items.get_for_update(item_id)
+        # o item de outra pessoa dá 404, como na reivindicação: não revela o que ela registrou
+        if item is None or not can_cancel_registration(actor, item.finder_id):
+            raise ItemNotFound()
+        # o model recusa (409) o item que já chegou ao balcão
+        item.cancel(by=actor.id, at=self._clock.now())
+        self._uow.commit()
+        return item
 
     def dispose(self, actor: User, item_id: int) -> Item:
         # checa o papel antes pra usuário comum não travar a linha nem descobrir nada do item

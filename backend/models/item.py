@@ -122,6 +122,10 @@ class Item(Base):
         self.transfer_to_id = point_id
         self.transition_to(ItemStatus.IN_TRANSFER, by=by, at=at)
 
+    def cancel(self, *, by: int, at: datetime) -> None:
+        # RN01: o achador desistiu antes de levar ao balcão; só sai de REGISTRADO (409 nos outros)
+        self.transition_to(ItemStatus.CANCELLED, by=by, at=at)
+
     def dispose(self, *, by: int, at: datetime) -> None:
         # RN04: o item expirado foi doado ou descartado; só sai de EXPIRADO (409 nos outros)
         self.transition_to(ItemStatus.DISPOSED, by=by, at=at)

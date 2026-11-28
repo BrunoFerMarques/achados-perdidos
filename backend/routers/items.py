@@ -106,6 +106,12 @@ def list_items_in_transfer(current_user: CurrentUserDep, items: ItemServiceDep):
     return items.list_in_transfer(current_user)
 
 
+@router.post("/{item_id}/cancel", response_model=ItemOut)
+def cancel_item(item_id: int, current_user: CurrentUserDep, items: ItemServiceDep):
+    # RN01: o achador desiste do registro antes de levar o item ao balcão
+    return items.cancel(current_user, item_id)
+
+
 @router.post("/{item_id}/dispose", response_model=ItemOut)
 def dispose_item(item_id: int, current_user: CurrentUserDep, items: ItemServiceDep):
     # RN04: o atendente do ponto doou ou descartou o item expirado

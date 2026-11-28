@@ -847,6 +847,70 @@ def test_rn53_finder_never_sees_who_claimed_the_item(client, signup, maria, atte
     assert "Pergunta" not in response.text
 
 
+# --- o achador cancela o registro (RN01) ---
+
+
+def cancel(client, account, item_id: int):
+    return client.post(f"{URL}/{item_id}/cancel", headers=account.headers)
+
+
+def test_finder_cancels_an_item_not_handed_in(client, maria, item):
+    response = cancel(client, maria, item)
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelado"
+    assert mine(client, maria).json()[0]["status"] == "cancelado"
+
+
+def test_cancelled_item_leaves_the_receipt_queue_and_cannot_be_received(
+    client, maria, attendant, item, point
+):
+    cancel(client, maria, item)
+
+    assert client.get(f"{URL}/registered", headers=attendant.headers).json() == []
+    assert receive(client, attendant, item, point).status_code == 409
+
+
+def test_cancelling_writes_the_line_with_the_finder(client, admin, maria, item):
+    cancel(client, maria, item)
+
+    last = history(client, admin, item).json()[-1]
+    assert (last["event"], last["actor_id"]) == ("cancelamento", maria.id)
+
+
+def test_item_at_a_counter_can_no_longer_be_cancelled(client, maria, attendant, item, point):
+    # o objeto já está com o ponto de coleta
+    receive(client, attendant, item, point)
+
+    assert cancel(client, maria, item).status_code == 409
+
+
+def test_cancelling_twice_is_409(client, maria, item):
+    cancel(client, maria, item)
+
+    assert cancel(client, maria, item).status_code == 409
+
+
+def test_someone_elses_item_is_404(client, signup, item):
+    # não revela o que outra pessoa registrou
+    joao = signup(JOAO)
+
+    assert cancel(client, joao, item).status_code == 404
+
+
+def test_not_even_the_staff_cancels_someone_elses_registration(client, admin, attendant, item):
+    assert cancel(client, admin, item).status_code == 404
+    assert cancel(client, attendant, item).status_code == 404
+
+
+def test_cancel_requires_login(client, item):
+    assert client.post(f"{URL}/{item}/cancel").status_code == 401
+
+
+def test_unknown_item_cannot_be_cancelled(client, maria):
+    assert cancel(client, maria, 999).status_code == 404
+
+
 # --- the public listing ---
 
 

@@ -107,6 +107,11 @@ def can_write_questions(
     )
 
 
+def can_cancel_registration(actor: Actor, finder_id: int | None) -> bool:
+    # RN01: só quem registrou desiste do registro; nem a equipe, que nunca viu o objeto
+    return actor.id == finder_id
+
+
 def can_dispose_items(actor: Actor) -> bool:
     # a destinação é da equipe; cada item, só no ponto onde ele está (can_operate_item, RN41)
     return actor.role in (Role.ATENDENTE, Role.ADMIN)

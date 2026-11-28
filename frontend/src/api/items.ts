@@ -18,6 +18,8 @@ export const itemsApi = {
   register: (item: ItemCreate) => api<{ id: number }>('/v1/items', post(item)),
   // RN53: the finder follows what they registered
   mine: () => api<MyItem[]>('/v1/items/mine'),
+  // RN01: the finder gives up before taking the item to a counter
+  cancel: (itemId: number) => api<MyItem>(`/v1/items/${itemId}/cancel`, post()),
   // RN53: the custody history, staff only
   history: (itemId: number) => api<CustodyRecord[]>(`/v1/items/${itemId}/history`),
 }

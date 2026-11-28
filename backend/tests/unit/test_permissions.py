@@ -6,6 +6,7 @@ import pytest
 from domain.errors import PermissionDenied
 from domain.permissions import (
     can_cancel_claim,
+    can_cancel_registration,
     can_change_role,
     can_claim,
     can_dispose_items,
@@ -198,6 +199,22 @@ def test_rn20_questions_need_the_items_point_and_someone_elses_item(
     actor = FakeActor(OWN_ID, role)
 
     assert can_write_questions(actor, finder_id, POINT_ID, actor_point_ids) is allowed
+
+
+@pytest.mark.parametrize(
+    ("role", "finder_id", "allowed"),
+    [
+        (Role.USUARIO, OWN_ID, True),
+        (Role.USUARIO, OTHER_ID, False),
+        # nem a equipe desiste do registro de outra pessoa
+        (Role.ATENDENTE, OTHER_ID, False),
+        (Role.ADMIN, OTHER_ID, False),
+        # a conta do achador foi apagada: ninguém mais cancela
+        (Role.ADMIN, None, False),
+    ],
+)
+def test_rn01_only_the_finder_cancels_the_registration(role, finder_id, allowed):
+    assert can_cancel_registration(FakeActor(OWN_ID, role), finder_id) is allowed
 
 
 @pytest.mark.parametrize(
