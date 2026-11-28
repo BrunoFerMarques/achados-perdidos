@@ -304,6 +304,7 @@ A pontuação vai de 0 a 1. Com **0,60 ou mais**, o dono do relato é notificado
 | Registrar destinação                        | Não       | Não     | Não            | Sim   |
 | Gerenciar pontos, locais, categorias e atendentes | Não | Não     | Não            | Sim   |
 | Desbloquear usuário                         | Não       | Não     | Não            | Sim   |
+| Ver os relatórios                           | Não       | Não     | Não            | Sim   |
 | Criar conta                                 | Sim       | —       | —              | —     |
 | Ver, editar e excluir a própria conta       | Não       | Sim     | Sim            | Sim   |
 | Listar, ver, editar e excluir outras contas | Não       | Não     | Não            | Sim   |
@@ -353,6 +354,9 @@ No MVP, os parâmetros ficam em um arquivo de configuração. Uma tela de admini
 - [ ] Fotos dos itens, com moderação pelo atendente
 - [ ] Tela de administração dos parâmetros
 - [ ] Relatórios: locais com mais perdas, taxa de devolução, tempo médio até a devolução
+  - **Locais com mais perdas:** relatos de perda por local, em qualquer estado, e ao lado os itens achados em cada um (sem os cancelados, que nunca chegaram ao balcão).
+  - **Taxa de devolução:** dos itens que já saíram de um ponto (`DEVOLVIDO`, `EXPIRADO` ou `DESTINADO`), a parte devolvida. Os que ainda estão num ponto não contam; sem nenhum item fora de um ponto, não há taxa.
+  - **Tempo médio até a devolução:** do recebimento no balcão até a retirada pelo dono, só dos itens devolvidos.
 - [ ] Reputação de usuários
 
 ### Fora do escopo
