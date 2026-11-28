@@ -1,23 +1,30 @@
 /* as cores do site inteiro: para mudar o visual, comece por aqui */
 :root {
-  --bg: #f5f7f6;
+  --bg: #f6f8f7;
   --surface: #ffffff;
-  --text: #26302c;
-  --muted: #5b6862;
-  --border: #d5ddd9;
-  --field-border: #7f8b86;
+  --text: #1c2622;
+  --muted: #5d6a64;
+  --border: #e1e7e4;
+  --field-border: #c3ccc8;
   --primary: #0f6e56;
   --primary-dark: #0a5341;
-  --primary-soft: #e1f5ee;
+  --primary-soft: #e3f4ed;
+  --primary-tint: #f0f8f4;
   --error: #a3271c;
   --error-soft: #fdecea;
   --ok: #17633a;
   --ok-soft: #e6f4ea;
-  --radius: 10px;
+  --radius: 14px;
+  --shadow-sm: 0 1px 2px rgb(16 40 32 / 0.05);
+  --shadow: 0 1px 2px rgb(16 40 32 / 0.04), 0 6px 20px -8px rgb(16 40 32 / 0.12);
+  --shadow-lg: 0 2px 4px rgb(16 40 32 / 0.04), 0 16px 36px -12px rgb(16 40 32 / 0.2);
+  --ring: 0 0 0 4px rgb(15 110 86 / 0.15);
 
   /* só tema claro: sem isto, os campos ficam escuros em quem usa o sistema no escuro */
   color-scheme: light;
-  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+  font: 16px/1.55 Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
   background: var(--bg);
   color: var(--text);
 }
@@ -28,16 +35,58 @@
   box-sizing: border-box;
 }
 
+/* o rodapé fica no pé da janela mesmo numa tela curta */
 body {
   margin: 0;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* o width é preciso: numa coluna flex, o margin auto da tela a encolheria até o conteúdo */
+#root > main {
+  flex: 1;
+  width: 100%;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
 }
 
 a {
   color: var(--primary);
 }
 
+.icon {
+  flex-shrink: 0;
+}
+
 /* quem usa o teclado precisa ver onde está */
 :focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
+}
+
+/* rodapé */
+
+.footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 24px;
 }
