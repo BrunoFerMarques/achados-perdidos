@@ -61,6 +61,10 @@ function App() {
           element={<RequireRole roles={STAFF}><ReceiveItemsPage /></RequireRole>}
         />
         <Route
+          path="/atendimento/registrar"
+          element={<RequireRole roles={STAFF}><RegisterItemPage atCounter /></RequireRole>}
+        />
+        <Route
           path="/atendimento/triagem"
           element={<RequireRole roles={STAFF}><TriagePage /></RequireRole>}
         />

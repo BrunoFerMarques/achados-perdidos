@@ -11,6 +11,7 @@ from domain.errors import (
     ItemNotInTransfer,
     LocationNotFound,
 )
+from domain.items import ItemStatus
 from domain.permissions import (
     can_cancel_registration,
     can_dispose_items,
@@ -51,35 +52,51 @@ class ItemService:
         description: str,
         found_date: date,
     ) -> Item:
-        # look before pointing: a missing id is a 404, not a foreign key error (500)
-        if self._uow.categories.get(category_id) is None:
-            raise CategoryNotFound()
-        if self._uow.locations.get(location_id) is None:
-            raise LocationNotFound()
-        if self._uow.colors.get(color_id) is None:
-            raise ColorNotFound()
-        if self._uow.collection_points.get(collection_point_id) is None:
-            raise CollectionPointNotFound()
-        item = Item(
+        item = self._new_item(
+            actor,
+            finder_id=actor.id,
             category_id=category_id,
             location_id=location_id,
             color_id=color_id,
             collection_point_id=collection_point_id,
-            finder_id=actor.id,
             description=description,
             found_date=found_date,
         )
-        # RN42: the first line is the item's birth, not an arrow, so transition_to doesn't write it
-        item.history = [
-            CustodyRecord(
-                event=CustodyEvent.REGISTRATION,
-                collection_point_id=collection_point_id,
-                actor_id=actor.id,
-                at=self._clock.now(),
-            )
-        ]
-        self._uow.items.add(item)
         # one commit: the item and its first line are saved together, or nothing is
+        self._uow.commit()
+        return item
+
+    def register_at_counter(
+        self,
+        actor: User,
+        category_id: int,
+        location_id: int,
+        color_id: int,
+        collection_point_id: int,
+        description: str,
+        found_date: date,
+    ) -> Item:
+        """Fluxo 4.1, alternativa: alguém deixou o objeto no balcão sem se cadastrar. O atendente
+        registra e recebe no mesmo commit, e o item nasce em triagem no ponto dele."""
+        # checa o papel antes pra usuário comum não descobrir quais pontos existem (404)
+        ensure(can_receive_items(actor))
+        # RN41: só no balcão onde ele trabalha, porque é ali que o objeto está
+        ensure(can_operate_item(actor, collection_point_id, self._point_ids(actor)))
+        # sem achador: quem deixou o objeto não tem conta, e o atendente não pode ser o achador,
+        # senão não escreveria as perguntas (can_write_questions, RN20)
+        item = self._new_item(
+            actor,
+            finder_id=None,
+            category_id=category_id,
+            location_id=location_id,
+            color_id=color_id,
+            collection_point_id=collection_point_id,
+            description=description,
+            found_date=found_date,
+        )
+        # as duas linhas do histórico, registro e recebimento, saem com o atendente; o RN04 conta
+        # os 60 dias pela de recebimento, como em qualquer item
+        item.receive(collection_point_id, by=actor.id, at=self._clock.now())
         self._uow.commit()
         return item
 
@@ -212,6 +229,53 @@ class ItemService:
             found_from=found_from,
             found_to=found_to,
         )
+
+    def _new_item(
+        self,
+        actor: User,
+        *,
+        finder_id: int | None,
+        category_id: int,
+        location_id: int,
+        color_id: int,
+        collection_point_id: int,
+        description: str,
+        found_date: date,
+    ) -> Item:
+        """O item recém-registrado, com a linha de registro, já na sessão; o commit é de quem
+        chama."""
+        # look before pointing: a missing id is a 404, not a foreign key error (500)
+        if self._uow.categories.get(category_id) is None:
+            raise CategoryNotFound()
+        if self._uow.locations.get(location_id) is None:
+            raise LocationNotFound()
+        if self._uow.colors.get(color_id) is None:
+            raise ColorNotFound()
+        if self._uow.collection_points.get(collection_point_id) is None:
+            raise CollectionPointNotFound()
+        item = Item(
+            category_id=category_id,
+            location_id=location_id,
+            color_id=color_id,
+            collection_point_id=collection_point_id,
+            finder_id=finder_id,
+            description=description,
+            found_date=found_date,
+            # o banco também põe registrado (server_default), mas só no INSERT; o receive do
+            # registro no balcão lê o status antes disso
+            status=ItemStatus.REGISTERED,
+        )
+        # RN42: the first line is the item's birth, not an arrow, so transition_to doesn't write it
+        item.history = [
+            CustodyRecord(
+                event=CustodyEvent.REGISTRATION,
+                collection_point_id=collection_point_id,
+                actor_id=actor.id,
+                at=self._clock.now(),
+            )
+        ]
+        self._uow.items.add(item)
+        return item
 
     def _lock_item(self, item_id: int) -> Item:
         # trava até o commit, então duas operações no mesmo item rodam em fila

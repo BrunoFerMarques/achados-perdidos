@@ -56,6 +56,7 @@ export function Header() {
           {isStaff && (
             <div className="nav-group">
               <NavLink to="/atendimento/recebimento">Receber</NavLink>
+              <NavLink to="/atendimento/registrar">Registrar no balcão</NavLink>
               <NavLink to="/atendimento/triagem">Triagem</NavLink>
               <NavLink to="/atendimento/analise">Analisar</NavLink>
               <NavLink to="/atendimento/retirada">Retirada</NavLink>

@@ -16,6 +16,8 @@ export const itemsApi = {
   listPublic: (params: URLSearchParams) => api<PublicItem[]>(`/v1/items?${params}`),
   // the finder registers what they found (needs the token); the API answers with the new item
   register: (item: ItemCreate) => api<{ id: number }>('/v1/items', post(item)),
+  // flow 4.1: the staff registers what was left at the counter; it is born in triage
+  registerAtCounter: (item: ItemCreate) => api<{ id: number }>('/v1/items/counter', post(item)),
   // RN53: the finder follows what they registered
   mine: () => api<MyItem[]>('/v1/items/mine'),
   // RN01: the finder gives up before taking the item to a counter
