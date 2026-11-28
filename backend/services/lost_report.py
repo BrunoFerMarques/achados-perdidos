@@ -3,12 +3,7 @@
 from collections.abc import Callable, Sequence
 from datetime import date
 
-from domain.errors import (
-    CategoryNotFound,
-    ColorNotFound,
-    LocationNotFound,
-    LostReportNotFound,
-)
+from domain.errors import LostReportNotFound
 from domain.lost_reports import LostReportStatus, ensure_transition
 from domain.permissions import (
     can_access_lost_report,
@@ -19,6 +14,7 @@ from domain.permissions import (
 from models import User
 from models.lost_report import LostReport
 from repositories.unit_of_work import UnitOfWork
+from services.catalog import check_choices
 
 
 class LostReportService:
@@ -43,13 +39,7 @@ class LostReportService:
     ) -> LostReport:
         ensure(can_create_lost_report(actor))
 
-        # Validate existence of foreign keys before creating to avoid 500 errors
-        if self._uow.categories.get(category_id) is None:
-            raise CategoryNotFound()
-        if self._uow.locations.get(location_id) is None:
-            raise LocationNotFound()
-        if self._uow.colors.get(color_id) is None:
-            raise ColorNotFound()
+        check_choices(self._uow, category_id, location_id, color_id)
 
         report = LostReport(
             user_id=actor.id,

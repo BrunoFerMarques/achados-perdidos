@@ -163,3 +163,32 @@ class ItemNotInTransfer(ConflictError):
 
 class NotificationNotFound(NotFoundError):
     message = "Notificação não encontrada"
+
+
+class CategoryNameExists(ConflictError):
+    message = "Já existe uma categoria com este nome"
+
+
+class LocationNameExists(ConflictError):
+    message = "Já existe um local com este nome"
+
+
+class ColorNameExists(ConflictError):
+    message = "Já existe uma cor com este nome"
+
+
+class CategoryInactive(InvalidRequestError):
+    message = "Esta categoria foi desativada; escolha outra"
+
+
+class LocationInactive(InvalidRequestError):
+    message = "Este local foi desativado; escolha outro"
+
+
+class ColorInactive(InvalidRequestError):
+    message = "Esta cor foi desativada; escolha outra"
+
+
+class ProtectedCategory(ConflictError):
+    # RN52: o mural esconde a descrição dos documentos pelo nome desta categoria
+    message = "A categoria Documentos não pode ser renomeada nem desativada"

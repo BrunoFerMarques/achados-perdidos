@@ -130,3 +130,8 @@ def can_access_lost_report(actor: Actor, owner_id: int) -> bool:
 
 def can_use_notifications(actor: Actor) -> bool:
     return actor.role == Role.USUARIO
+
+
+def can_manage_catalog(actor: Actor) -> bool:
+    # categorias, locais e cores valem para todos os pontos, então só o admin muda (§8)
+    return actor.role == Role.ADMIN

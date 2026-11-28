@@ -1,12 +1,16 @@
-from collections.abc import Sequence
-
+from domain.errors import CategoryNotFound, ProtectedCategory
+from domain.items import changes_documents_category
 from models import Category
 from repositories.unit_of_work import UnitOfWork
+from services.catalog import CatalogService
 
 
-class CategoryService:
+class CategoryService(CatalogService[Category]):
+    not_found = CategoryNotFound
+
     def __init__(self, uow: UnitOfWork):
-        self._uow = uow
+        super().__init__(uow, uow.categories)
 
-    def list_all(self) -> Sequence[Category]:
-        return self._uow.categories.list_all()
+    def _check_change(self, entry: Category, name: str | None, active: bool | None) -> None:
+        if changes_documents_category(entry.name, name, active):
+            raise ProtectedCategory()
