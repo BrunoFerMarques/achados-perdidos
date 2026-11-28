@@ -58,8 +58,8 @@ function ClaimItemPage({ itemId }: { itemId: number }) {
       {questions && (
         <form onSubmit={handleSubmit}>
           <p className="muted">
-            Responda o que souber sobre o objeto. Quem achou fez estas perguntas para confirmar
-            que ele é seu; deixar em branco conta como resposta errada.
+            Responda o que souber sobre o objeto. O ponto de coleta fez estas perguntas para
+            confirmar que ele é seu; deixar em branco conta como resposta errada.
           </p>
           {questions.map((q) => (
             <label key={q.position}>

@@ -4,7 +4,15 @@ from fastapi import APIRouter
 
 from dependencies import CurrentUserDep, ItemServiceDep
 from schemas.custody import CustodyRecordOut
-from schemas.item import ItemCreate, ItemOut, ItemPublicOut, ItemTransferOut, ReceiveIn, TransferIn
+from schemas.item import (
+    ItemCreate,
+    ItemOut,
+    ItemPublicOut,
+    ItemTransferOut,
+    ReceiveIn,
+    TransferIn,
+    TriageIn,
+)
 
 router = APIRouter(prefix="/v1/items", tags=["items"])
 
@@ -39,7 +47,6 @@ def register_item(payload: ItemCreate, current_user: CurrentUserDep, items: Item
         collection_point_id=payload.collection_point_id,
         description=payload.description,
         found_date=payload.found_date,
-        questions=[(q.question, q.answer) for q in payload.questions],
     )
 
 
@@ -57,6 +64,20 @@ def receive_item(
 def list_registered_items(current_user: CurrentUserDep, items: ItemServiceDep):
     # RN02: the staff's queue of items waiting to be handed in at a counter
     return items.list_registered(current_user)
+
+
+@router.post("/{item_id}/questions", response_model=ItemOut)
+def publish_item(
+    item_id: int, payload: TriageIn, current_user: CurrentUserDep, items: ItemServiceDep
+):
+    # RN20: o atendente escreve as perguntas na triagem, e o item entra no mural
+    return items.publish(current_user, item_id, [(q.question, q.answer) for q in payload.questions])
+
+
+@router.get("/triage", response_model=list[ItemOut])
+def list_items_in_triage(current_user: CurrentUserDep, items: ItemServiceDep):
+    # a fila da triagem: itens já nos pontos de quem pediu, ainda sem perguntas
+    return items.list_in_triage(current_user)
 
 
 @router.get("/mine", response_model=list[ItemOut])

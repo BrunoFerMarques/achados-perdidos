@@ -15,8 +15,10 @@ from domain.permissions import (
     can_review_claim,
     can_review_claims,
     can_transfer_items,
+    can_triage_items,
     can_unblock_user,
     can_view_custody,
+    can_write_questions,
     ensure,
 )
 from domain.roles import Role
@@ -163,6 +165,37 @@ def test_rn53_only_staff_see_the_custody_history(role, allowed):
 )
 def test_rn05_only_staff_transfer_items(role, allowed):
     assert can_transfer_items(FakeActor(OWN_ID, role)) is allowed
+
+
+@pytest.mark.parametrize(
+    ("role", "allowed"),
+    [(Role.USUARIO, False), (Role.ATENDENTE, True), (Role.ADMIN, True)],
+)
+def test_only_staff_triage_items(role, allowed):
+    assert can_triage_items(FakeActor(OWN_ID, role)) is allowed
+
+
+@pytest.mark.parametrize(
+    ("role", "finder_id", "actor_point_ids", "allowed"),
+    [
+        (Role.ATENDENTE, OTHER_ID, {POINT_ID}, True),
+        # RN41: o item está em outro ponto
+        (Role.ATENDENTE, OTHER_ID, {OTHER_POINT_ID}, False),
+        # RN20: achou o item e depois virou atendente do ponto
+        (Role.ATENDENTE, OWN_ID, {POINT_ID}, False),
+        (Role.ADMIN, OTHER_ID, set(), True),
+        (Role.ADMIN, OWN_ID, set(), False),
+        # a conta do achador foi apagada (finder_id NULL)
+        (Role.ATENDENTE, None, {POINT_ID}, True),
+        (Role.USUARIO, OTHER_ID, {POINT_ID}, False),
+    ],
+)
+def test_rn20_questions_need_the_items_point_and_someone_elses_item(
+    role, finder_id, actor_point_ids, allowed
+):
+    actor = FakeActor(OWN_ID, role)
+
+    assert can_write_questions(actor, finder_id, POINT_ID, actor_point_ids) is allowed
 
 
 def test_ensure_raises_permission_denied_when_not_allowed():

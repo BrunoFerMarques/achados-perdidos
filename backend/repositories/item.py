@@ -2,7 +2,6 @@ from collections.abc import Sequence
 from datetime import date
 
 from sqlalchemy import or_, select
-from sqlalchemy.orm import selectinload
 
 from domain.items import DOCUMENTS_CATEGORY, PUBLIC_STATUSES, ItemStatus
 from models import Category, Item
@@ -20,34 +19,34 @@ class ItemRepository(Repository[Item]):
 
     def list_registered(self) -> Sequence[Item]:
         """Items no counter has received yet, oldest first, from every point: the finder may hand
-        an item in anywhere (RN02). The questions come along for ItemOut."""
+        an item in anywhere (RN02)."""
+        stmt = select(Item).where(Item.status == ItemStatus.REGISTERED).order_by(Item.id)
+        return self._session.scalars(stmt).all()
+
+    def list_in_triage(self, point_ids: set[int] | None, *, not_found_by: int) -> Sequence[Item]:
+        """Itens recebidos esperando as perguntas, dos mais antigos aos mais novos. `point_ids`
+        filtra os que estão nesses pontos (None = todos). Os achados por `not_found_by` ficam de
+        fora, porque ele não pode escrever as perguntas deles (RN20)."""
         stmt = (
             select(Item)
-            .where(Item.status == ItemStatus.REGISTERED)
-            .options(selectinload(Item.questions))
+            .where(Item.status == ItemStatus.IN_TRIAGE)
+            # finder_id NULL (conta apagada) também entra: no SQL, NULL <> 5 não é verdadeiro
+            .where(or_(Item.finder_id.is_(None), Item.finder_id != not_found_by))
             .order_by(Item.id)
         )
+        if point_ids is not None:
+            stmt = stmt.where(Item.collection_point_id.in_(point_ids))
         return self._session.scalars(stmt).all()
 
     def list_by_finder(self, finder_id: int) -> Sequence[Item]:
-        """Everything this person registered, newest first. The questions come along for ItemOut."""
-        stmt = (
-            select(Item)
-            .where(Item.finder_id == finder_id)
-            .options(selectinload(Item.questions))
-            .order_by(Item.id.desc())
-        )
+        """Everything this person registered, newest first."""
+        stmt = select(Item).where(Item.finder_id == finder_id).order_by(Item.id.desc())
         return self._session.scalars(stmt).all()
 
     def list_in_transfer(self, point_ids: set[int] | None) -> Sequence[Item]:
         """Itens em transferência, por ordem de registro. `point_ids` filtra os que saem ou
-        chegam nesses pontos (None = todos). Traz as perguntas junto por causa do ItemOut."""
-        stmt = (
-            select(Item)
-            .where(Item.status == ItemStatus.IN_TRANSFER)
-            .options(selectinload(Item.questions))
-            .order_by(Item.id)
-        )
+        chegam nesses pontos (None = todos)."""
+        stmt = select(Item).where(Item.status == ItemStatus.IN_TRANSFER).order_by(Item.id)
         if point_ids is not None:
             stmt = stmt.where(
                 or_(Item.collection_point_id.in_(point_ids), Item.transfer_to_id.in_(point_ids))
@@ -63,7 +62,7 @@ class ItemRepository(Repository[Item]):
         found_from: date | None,
         found_to: date | None,
     ) -> Sequence[Item]:
-        # RN50: only what is at a collection point; the status never comes from the request
+        # RN50: only what is on a shelf or on its way; the status never comes from the request
         stmt = select(Item).where(Item.status.in_(PUBLIC_STATUSES))
         if category_id is not None:
             stmt = stmt.where(Item.category_id == category_id)

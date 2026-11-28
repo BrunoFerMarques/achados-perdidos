@@ -106,17 +106,13 @@ def item_payload(client, point):
         "collection_point_id": point,
         "description": "Mochila azul com adesivo",
         "found_date": "2026-11-14",
-        "questions": [
-            {
-                "question": "Qual a marca?",
-                "answer": "Marca secreta",
-            },
-            {
-                "question": "Qual o número de série?",
-                "answer": "SERIE-1234",
-            },
-        ],
     }
+
+
+QUESTIONS = [
+    {"question": "Qual a marca?", "answer": "Marca secreta"},
+    {"question": "Qual o número de série?", "answer": "SERIE-1234"},
+]
 
 
 def create_report(client, account, item_payload):
@@ -149,7 +145,7 @@ def register_item(client, finder, payload):
     return response.json()["id"]
 
 
-def receive_item(client, attendant, item_id, point):
+def receive_and_publish(client, attendant, item_id, point):
     response = client.post(
         f"/v1/items/{item_id}/receive",
         json={"collection_point_id": point},
@@ -157,7 +153,29 @@ def receive_item(client, attendant, item_id, point):
     )
 
     assert response.status_code == 200
+    assert response.json()["status"] == "em_triagem"
+
+    # RN30: o match roda quando o atendente cadastra as perguntas e o item entra no mural
+    response = client.post(
+        f"/v1/items/{item_id}/questions",
+        json={"questions": QUESTIONS},
+        headers=attendant.headers,
+    )
+
+    assert response.status_code == 200
     assert response.json()["status"] == "disponivel"
+
+
+def receive_only(client, attendant, item_id, point):
+    # recebido, sem as perguntas: o item fica em triagem, fora do mural
+    response = client.post(
+        f"/v1/items/{item_id}/receive",
+        json={"collection_point_id": point},
+        headers=attendant.headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "em_triagem"
 
 
 def list_notifications(client, account):
@@ -172,7 +190,7 @@ def notification(client, clock, maria, joao, attendant, point, item_payload):
     report = create_report(client, joao, item_payload)
     item_id = register_item(client, maria, item_payload)
 
-    receive_item(client, attendant, item_id, point)
+    receive_and_publish(client, attendant, item_id, point)
 
     notifications = list_notifications(client, joao)
 
@@ -188,16 +206,16 @@ def notification(client, clock, maria, joao, attendant, point, item_payload):
 # ==============================================================================
 
 
-def test_rn30_receiving_item_generates_notification(
+def test_rn30_publishing_item_generates_notification(
     client, clock, maria, joao, attendant, point, item_payload
 ):
     report = create_report(client, joao, item_payload)
     item_id = register_item(client, maria, item_payload)
 
-    # Notifications must only be created after receipt.
+    # Notifications must only be created after the questions are written.
     assert list_notifications(client, joao) == []
 
-    receive_item(client, attendant, item_id, point)
+    receive_and_publish(client, attendant, item_id, point)
 
     [notification] = list_notifications(client, joao)
 
@@ -208,11 +226,43 @@ def test_rn30_receiving_item_generates_notification(
     assert notification["item_available"] is True
 
 
+def test_rn30_receiving_without_questions_does_not_notify(
+    client, clock, maria, joao, attendant, point, item_payload
+):
+    create_report(client, joao, item_payload)
+    item_id = register_item(client, maria, item_payload)
+
+    receive_only(client, attendant, item_id, point)
+
+    assert list_notifications(client, joao) == []
+
+
+def test_rn30_report_created_during_triage_is_matched_on_publication(
+    client, clock, maria, joao, attendant, point, item_payload
+):
+    item_id = register_item(client, maria, item_payload)
+    receive_only(client, attendant, item_id, point)
+
+    # the item is not available yet, so the new report finds nothing
+    report = create_report(client, joao, item_payload)
+    assert list_notifications(client, joao) == []
+
+    response = client.post(
+        f"/v1/items/{item_id}/questions",
+        json={"questions": QUESTIONS},
+        headers=attendant.headers,
+    )
+
+    assert response.status_code == 200
+    [notification] = list_notifications(client, joao)
+    assert (notification["lost_report_id"], notification["item_id"]) == (report["id"], item_id)
+
+
 def test_rn30_creating_report_matches_available_item(
     client, clock, maria, joao, attendant, point, item_payload
 ):
     item_id = register_item(client, maria, item_payload)
-    receive_item(client, attendant, item_id, point)
+    receive_and_publish(client, attendant, item_id, point)
 
     assert list_notifications(client, joao) == []
 
@@ -241,7 +291,7 @@ def test_list_returns_only_own_notifications(
     carla_report = create_report(client, carla, item_payload)
 
     item_id = register_item(client, maria, item_payload)
-    receive_item(client, attendant, item_id, point)
+    receive_and_publish(client, attendant, item_id, point)
 
     [joao_notification] = list_notifications(client, joao)
     [carla_notification] = list_notifications(client, carla)
@@ -263,10 +313,10 @@ def test_notifications_are_listed_newest_first(
     create_report(client, joao, item_payload)
 
     first = register_item(client, maria, item_payload)
-    receive_item(client, attendant, first, point)
+    receive_and_publish(client, attendant, first, point)
 
     second = register_item(client, maria, item_payload)
-    receive_item(client, attendant, second, point)
+    receive_and_publish(client, attendant, second, point)
 
     notifications = list_notifications(client, joao)
 
@@ -343,7 +393,7 @@ def test_rn32_rn52_document_notification_hides_private_description(
     create_report(client, joao, payload)
 
     item_id = register_item(client, maria, payload)
-    receive_item(client, attendant, item_id, point)
+    receive_and_publish(client, attendant, item_id, point)
 
     response = client.get(URL, headers=joao.headers)
 
@@ -455,7 +505,7 @@ def test_reading_notification_does_not_affect_other_user(
     create_report(client, carla, item_payload)
 
     item_id = register_item(client, maria, item_payload)
-    receive_item(client, attendant, item_id, point)
+    receive_and_publish(client, attendant, item_id, point)
 
     [joao_notification] = list_notifications(client, joao)
     [carla_notification] = list_notifications(client, carla)

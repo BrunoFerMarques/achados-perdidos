@@ -19,6 +19,7 @@ export const CLAIM_STATUS: Record<ClaimStatus, string> = {
 // what the finder reads: the status only, never who claimed it (RN53)
 export const ITEM_STATUS: Record<ItemStatus, string> = {
   registrado: 'Esperando a entrega no ponto de coleta',
+  em_triagem: 'No ponto de coleta, esperando a conferência do atendente',
   disponivel: 'Guardado no ponto de coleta',
   em_transferencia: 'A caminho de outro ponto de coleta',
   reservado: 'Reservado: aguardando a retirada',
@@ -31,6 +32,7 @@ export const ITEM_STATUS: Record<ItemStatus, string> = {
 export const CUSTODY_EVENT: Record<CustodyEvent, string> = {
   registro: 'Registrado no site',
   recebimento: 'Recebido no balcão',
+  publicacao: 'Perguntas cadastradas e publicado no mural',
   transferencia_saida: 'Enviado para outro ponto',
   transferencia_chegada: 'Chegou de outro ponto',
   reserva: 'Reservado para o dono',

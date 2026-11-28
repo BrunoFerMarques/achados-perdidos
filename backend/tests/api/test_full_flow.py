@@ -1,4 +1,5 @@
-# o caminho inteiro de um item, só pela API: registrar, receber, reivindicar, aprovar e retirar
+# o caminho inteiro de um item, só pela API: registrar, receber, escrever as perguntas,
+# reivindicar, aprovar e retirar
 import os
 from datetime import datetime, timedelta
 
@@ -77,10 +78,6 @@ def test_item_goes_from_the_finder_back_to_its_owner(client, maria, joao, ana, p
             "collection_point_id": point,
             "description": "Garrafa azul com adesivo",
             "found_date": "2026-11-14",
-            "questions": [
-                {"question": "Qual a cor da tampa?", "answer": "Azul"},
-                {"question": "De que banda é o adesivo?", "answer": "Queen"},
-            ],
         },
         headers=maria.headers,
     )
@@ -90,17 +87,34 @@ def test_item_goes_from_the_finder_back_to_its_owner(client, maria, joao, ana, p
     registered_at = clock.now()
     assert on_the_wall(client) == []
 
-    # 2. receber: a Ana confere o item no balcão, e ele entra no mural
+    # 2. receber: a Ana confere o item no balcão; sem as perguntas, ele ainda não entra no mural
     clock.current += timedelta(hours=1)
     response = client.post(
         f"/v1/items/{item}/receive", json={"collection_point_id": point}, headers=ana.headers
     )
     assert response.status_code == 200
-    assert response.json()["status"] == "disponivel"
+    assert response.json()["status"] == "em_triagem"
     received_at = clock.now()
+    assert on_the_wall(client) == []
+
+    # 3. triagem: a Ana examina o objeto, escreve as perguntas, e o item entra no mural
+    clock.current += timedelta(hours=1)
+    response = client.post(
+        f"/v1/items/{item}/questions",
+        json={
+            "questions": [
+                {"question": "Qual a cor da tampa?", "answer": "Azul"},
+                {"question": "De que banda é o adesivo?", "answer": "Queen"},
+            ]
+        },
+        headers=ana.headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "disponivel"
+    published_at = clock.now()
     assert on_the_wall(client) == [item]
 
-    # 3. reivindicar: o João responde às perguntas, e o pedido espera a análise
+    # 4. reivindicar: o João responde às perguntas, e o pedido espera a análise
     clock.current += timedelta(hours=1)
     response = client.get(f"/v1/claims/items/{item}/questions", headers=joao.headers)
     assert [q["question"] for q in response.json()] == [
@@ -116,7 +130,7 @@ def test_item_goes_from_the_finder_back_to_its_owner(client, maria, joao, ana, p
     # com o pedido em análise, o item continua no mural
     assert on_the_wall(client) == [item]
 
-    # 4. aprovar: a Ana vê o pedido na fila e aprova; o item fica reservado para o João
+    # 5. aprovar: a Ana vê o pedido na fila e aprova; o item fica reservado para o João
     clock.current += timedelta(hours=1)
     [pending] = client.get("/v1/claims/pending", headers=ana.headers).json()
     assert pending["id"] == claim
@@ -127,7 +141,7 @@ def test_item_goes_from_the_finder_back_to_its_owner(client, maria, joao, ana, p
     assert item_status(item) == "reservado"
     assert on_the_wall(client) == []
 
-    # 5. retirar: o João mostra o código, e a Ana confere o código e o documento
+    # 6. retirar: o João mostra o código, e a Ana confere o código e o documento
     clock.current += timedelta(hours=1)
     [mine] = client.get("/v1/claims/me", headers=joao.headers).json()
     response = client.post(
@@ -154,6 +168,7 @@ def test_item_goes_from_the_finder_back_to_its_owner(client, maria, joao, ana, p
     assert [(line["event"], line["actor_id"], line["at"]) for line in history] == [
         ("registro", maria.id, iso(registered_at)),
         ("recebimento", ana.id, iso(received_at)),
+        ("publicacao", ana.id, iso(published_at)),
         ("reserva", ana.id, iso(reserved_at)),
         ("devolucao", ana.id, iso(returned_at)),
     ]

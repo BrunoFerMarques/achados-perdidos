@@ -15,11 +15,13 @@ from domain.permissions import (
     can_operate_item,
     can_receive_items,
     can_transfer_items,
+    can_triage_items,
     can_view_custody,
+    can_write_questions,
     ensure,
     operates_every_point,
 )
-from models import CustodyRecord, Item, ItemQuestion, User
+from models import CustodyRecord, Item, User
 from repositories.unit_of_work import UnitOfWork
 
 
@@ -46,7 +48,6 @@ class ItemService:
         collection_point_id: int,
         description: str,
         found_date: date,
-        questions: Sequence[tuple[str, str]],
     ) -> Item:
         # look before pointing: a missing id is a 404, not a foreign key error (500)
         if self._uow.categories.get(category_id) is None:
@@ -66,11 +67,6 @@ class ItemService:
             description=description,
             found_date=found_date,
         )
-        # RN20: positions 1, 2, ... in the order the finder wrote them
-        item.questions = [
-            ItemQuestion(position=n, question=q, answer=a)
-            for n, (q, a) in enumerate(questions, start=1)
-        ]
         # RN42: the first line is the item's birth, not an arrow, so transition_to doesn't write it
         item.history = [
             CustodyRecord(
@@ -81,7 +77,7 @@ class ItemService:
             )
         ]
         self._uow.items.add(item)
-        # one commit: the item, its questions and its first line are saved together, or nothing is
+        # one commit: the item and its first line are saved together, or nothing is
         self._uow.commit()
         return item
 
@@ -99,16 +95,34 @@ class ItemService:
         if description is not None:
             item.description = description
         self._uow.commit()
-        # RN30: notify after persisting the item
-        if self._on_item_available is not None:
-            self._on_item_available(item)
+        return item
 
+    def publish(self, actor: User, item_id: int, questions: Sequence[tuple[str, str]]) -> Item:
+        # checa o papel antes pra usuário comum não travar a linha nem descobrir nada do item
+        ensure(can_triage_items(actor))
+        item = self._lock_item(item_id)
+        # RN41 e RN20: do ponto onde o objeto está, e nunca o próprio achador
+        ensure(
+            can_write_questions(
+                actor, item.finder_id, item.collection_point_id, self._point_ids(actor)
+            )
+        )
+        # o model recusa o item fora da triagem (409) e as perguntas fora da regra (422)
+        item.publish(questions, by=actor.id, at=self._clock.now())
+        self._uow.commit()
+        self._notify_available(item)
         return item
 
     def list_registered(self, actor: User) -> Sequence[Item]:
         # RN02: what is waiting for a counter, for the whole staff
         ensure(can_receive_items(actor))
         return self._uow.items.list_registered()
+
+    def list_in_triage(self, actor: User) -> Sequence[Item]:
+        # o que já está nos pontos de quem pediu e ainda espera as perguntas, menos o que ele
+        # mesmo achou: o publish recusaria (can_write_questions)
+        ensure(can_triage_items(actor))
+        return self._uow.items.list_in_triage(self._staff_point_ids(actor), not_found_by=actor.id)
 
     def list_mine(self, actor: User) -> Sequence[Item]:
         # RN53: no ensure, everyone follows the items they registered; the actor comes from the
@@ -138,16 +152,13 @@ class ItemService:
         ensure(can_operate_item(actor, item.transfer_to_id, self._point_ids(actor)))
         item.arrive(by=actor.id, at=self._clock.now())
         self._uow.commit()
-        # RN30: the transferred item is available again
-        if self._on_item_available is not None:
-            self._on_item_available(item)
-
+        # the transferred item is available again
+        self._notify_available(item)
         return item
 
     def list_in_transfer(self, actor: User) -> Sequence[Item]:
         ensure(can_transfer_items(actor))
-        point_ids = None if operates_every_point(actor) else self._point_ids(actor)
-        return self._uow.items.list_in_transfer(point_ids)
+        return self._uow.items.list_in_transfer(self._staff_point_ids(actor))
 
     def history(self, actor: User, item_id: int) -> Sequence[CustodyRecord]:
         # RN53: only the staff sees the history
@@ -183,3 +194,12 @@ class ItemService:
 
     def _point_ids(self, actor: User) -> set[int]:
         return self._uow.collection_point_attendants.point_ids_of(actor.id)
+
+    def _staff_point_ids(self, actor: User) -> set[int] | None:
+        # None = todos os pontos (o admin)
+        return None if operates_every_point(actor) else self._point_ids(actor)
+
+    def _notify_available(self, item: Item) -> None:
+        # RN30: after the commit, so a failing match never undoes the item
+        if self._on_item_available is not None:
+            self._on_item_available(item)

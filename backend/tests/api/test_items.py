@@ -1,10 +1,13 @@
-# Etapa 05: registering a found item with its verification questions (RN20, RN23)
+# Etapa 05: registering a found item; the finder writes no questions
 # Etapa 08: receiving it at a collection point (RN02, RN41) and its custody history (RN06, RN42)
+# triagem: o atendente escreve as perguntas (RN20, RN23, RN41) e o item entra no mural
 # Etapa 09: the public listing, its filters and what it never shows (RN50, RN52)
 # Etapa 11: the staff's queue of registered items (RN02) and the description on receipt (RN51)
 # Etapa 15: who was responsible in the history (RN42) and the finder's own items (RN53)
+import os
 from datetime import datetime, timedelta
 
+import psycopg
 import pytest
 
 from domain.items import DOCUMENT_TEXT
@@ -79,7 +82,6 @@ def new_item(client, point):
         "collection_point_id": point,
         "description": "Garrafa azul com adesivo",
         "found_date": "2026-11-14",
-        "questions": questions(3),
     }
 
 
@@ -93,6 +95,15 @@ def receive(client, account, item_id: int, point_id: int):
     return client.post(
         f"{URL}/{item_id}/receive", json={"collection_point_id": point_id}, headers=account.headers
     )
+
+
+def publish(client, account, item_id: int, count: int = 3):
+    body = {"questions": questions(count)}
+    return client.post(f"{URL}/{item_id}/questions", json=body, headers=account.headers)
+
+
+def triage_queue(client, account):
+    return client.get(f"{URL}/triage", headers=account.headers)
 
 
 def history(client, account, item_id: int):
@@ -109,22 +120,21 @@ def test_register_item(client, maria, new_item):
     item = response.json()
     assert item["status"] == "registrado"
     assert item["finder_id"] == maria.id
-    assert [q["position"] for q in item["questions"]] == [1, 2, 3]
-    assert [q["question"] for q in item["questions"]] == [
-        "Pergunta 1?",
-        "Pergunta 2?",
-        "Pergunta 3?",
-    ]
+    # RN53: o achador não vê as perguntas, quem escreve é o atendente
+    assert "questions" not in item
 
 
-# RN20: from 2 to 5 questions; the limits are what prove the rule
-@pytest.mark.parametrize(("count", "status"), [(1, 422), (2, 201), (5, 201), (6, 422)])
-def test_rn20_question_limits(client, maria, new_item, count, status):
-    body = {**new_item, "questions": questions(count)}
+def test_questions_sent_by_the_finder_are_ignored(client, maria, new_item):
+    body = {**new_item, "questions": questions(2)}
 
     response = client.post(URL, json=body, headers=maria.headers)
 
-    assert response.status_code == status
+    assert response.status_code == 201
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        saved = conn.execute(
+            "SELECT count(*) FROM item_questions WHERE item_id = %s", (response.json()["id"],)
+        ).fetchone()
+    assert saved == (0,)
 
 
 def test_requires_login(client, new_item):
@@ -150,14 +160,6 @@ def test_status_and_finder_in_body_are_ignored(client, maria, new_item):
     assert response.json()["finder_id"] == maria.id
 
 
-# RN23: the expected answers never leave the API
-def test_answers_are_not_returned(client, maria, new_item):
-    response = client.post(URL, json=new_item, headers=maria.headers)
-
-    assert response.status_code == 201
-    assert "Resposta" not in response.text
-
-
 # --- receiving ---
 
 
@@ -174,7 +176,8 @@ def test_attendant_receives_an_item_at_their_point(client, attendant, item, poin
     response = receive(client, attendant, item, point)
 
     assert response.status_code == 200
-    assert response.json()["status"] == "disponivel"
+    # no ponto, mas fora do mural até ter as perguntas
+    assert response.json()["status"] == "em_triagem"
     assert response.json()["collection_point_id"] == point
 
 
@@ -269,8 +272,7 @@ def test_refused_receipt_keeps_the_description(client, attendant, item, point):
     response = receive_with(client, attendant, item, point, "Outra descrição")
 
     assert response.status_code == 409
-    # the item is on the shelf now, so the public listing shows its description
-    assert client.get(URL).json()[0]["public_description"] == "Garrafa azul com adesivo"
+    assert triage_queue(client, attendant).json()[0]["description"] == "Garrafa azul com adesivo"
 
 
 # --- the staff's queue (RN02) ---
@@ -312,6 +314,386 @@ def test_received_item_leaves_the_registered_queue(client, attendant, item, poin
     assert registered(client, attendant).json() == []
 
 
+# --- triagem: as perguntas de verificação (RN20) ---
+
+
+def questions_for_claimant(client, account, item_id: int):
+    return client.get(f"/v1/claims/items/{item_id}/questions", headers=account.headers)
+
+
+@pytest.fixture
+def received(client, attendant, item, point):
+    """O item da Maria, recebido pela Ana em `point` e esperando as perguntas."""
+    receive(client, attendant, item, point)
+    return item
+
+
+@pytest.mark.parametrize(
+    ("method", "url"), [("POST", f"{URL}/1/questions"), ("GET", f"{URL}/triage")]
+)
+def test_triage_requires_login(client, method, url):
+    response = client.request(method, url, json={"questions": questions(2)})
+
+    assert response.status_code == 401
+
+
+def test_rn20_attendant_writes_the_questions_and_the_item_goes_on_the_wall(
+    client, attendant, received
+):
+    response = publish(client, attendant, received)
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "disponivel"
+    assert listed(client) == [received]
+
+
+def test_rn20_claimant_gets_the_questions_in_the_order_they_were_written(
+    client, signup, attendant, received
+):
+    publish(client, attendant, received)
+
+    response = questions_for_claimant(client, signup(JOAO), received)
+
+    assert response.json() == [
+        {"position": 1, "question": "Pergunta 1?"},
+        {"position": 2, "question": "Pergunta 2?"},
+        {"position": 3, "question": "Pergunta 3?"},
+    ]
+
+
+# RN20: from 2 to 5 questions; the limits are what prove the rule
+@pytest.mark.parametrize(("count", "status"), [(1, 422), (2, 200), (5, 200), (6, 422)])
+def test_rn20_question_limits(client, attendant, received, count, status):
+    response = publish(client, attendant, received, count)
+
+    assert response.status_code == status
+
+
+def test_rn20_blank_question_is_422(client, attendant, received):
+    body = {"questions": [{"question": "  ", "answer": "Azul"}, *questions(1)]}
+
+    response = client.post(f"{URL}/{received}/questions", json=body, headers=attendant.headers)
+
+    assert response.status_code == 422
+
+
+# RN23: the expected answers never leave the API
+def test_rn23_answers_are_not_returned(client, attendant, received):
+    response = publish(client, attendant, received)
+
+    assert response.status_code == 200
+    assert "Resposta" not in response.text
+
+
+def test_users_cannot_write_the_questions(client, maria, received):
+    # nem o achador: as perguntas são do atendente
+    assert publish(client, maria, received).status_code == 403
+
+
+def test_rn41_attendant_of_another_point_cannot_write_the_questions(
+    client, signup, admin, received
+):
+    restaurant = new_point(client, admin, "Restaurante")
+    carlos = signup(CARLOS, Role.ATENDENTE)
+    link(client, admin, restaurant, carlos)
+
+    assert publish(client, carlos, received).status_code == 403
+
+
+def test_admin_writes_the_questions_at_any_point(client, admin, received):
+    assert publish(client, admin, received).status_code == 200
+
+
+def test_rn20_finder_who_became_an_attendant_cannot_write_their_items_questions(
+    client, admin, maria, received, point
+):
+    # a Maria achou o item e depois virou atendente do ponto onde ele está
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        conn.execute("UPDATE users SET role = %s WHERE id = %s", (Role.ATENDENTE, maria.id))
+    link(client, admin, point, maria)
+
+    response = publish(client, maria, received)
+
+    assert response.status_code == 403
+    assert triage_queue(client, admin).json()[0]["id"] == received
+    # e o item nem aparece na fila dela, para ela não escrever perguntas que seriam recusadas
+    assert triage_queue(client, maria).json() == []
+
+
+@pytest.mark.parametrize("answer", ["-", "?!", "..."])
+def test_rn20_answer_with_no_letters_or_digits_is_422(client, attendant, received, answer):
+    # normalizada, ficaria vazia, e uma resposta em branco acertaria
+    body = {"questions": [{"question": "Tem adesivo?", "answer": answer}, *questions(1)]}
+
+    response = client.post(f"{URL}/{received}/questions", json=body, headers=attendant.headers)
+
+    assert response.status_code == 422
+    assert triage_queue(client, attendant).json()[0]["id"] == received
+
+
+def test_questions_for_an_unknown_item_is_404(client, attendant):
+    assert publish(client, attendant, 999).status_code == 404
+
+
+def test_questions_before_the_receipt_is_409(client, attendant, item):
+    # o objeto ainda não chegou ao balcão
+    response = publish(client, attendant, item)
+
+    assert response.status_code == 409
+    assert len(history(client, attendant, item).json()) == 1
+
+
+def test_questions_twice_is_409_and_keeps_the_first_ones(client, signup, attendant, received):
+    publish(client, attendant, received, 2)
+
+    response = publish(client, attendant, received, 5)
+
+    assert response.status_code == 409
+    assert len(questions_for_claimant(client, signup(JOAO), received).json()) == 2
+    assert len(history(client, attendant, received).json()) == 3
+
+
+def test_rn42_publishing_writes_publicacao_in_the_history(
+    client, clock, attendant, received, point
+):
+    clock.current += timedelta(hours=1)
+    publish(client, attendant, received)
+
+    response = history(client, attendant, received)
+
+    assert [line["event"] for line in response.json()] == ["registro", "recebimento", "publicacao"]
+    assert response.json()[-1] == {
+        "event": "publicacao",
+        "collection_point_id": point,
+        "actor_id": attendant.id,
+        "actor_name": "Ana Lima",
+        "at": iso(clock.now()),
+    }
+
+
+def test_users_cannot_see_the_triage_queue(client, maria, received):
+    assert triage_queue(client, maria).status_code == 403
+
+
+def test_triage_queue_has_the_items_received_at_the_attendants_points(
+    client, signup, admin, maria, new_item, attendant, received
+):
+    # o Carlos recebeu outro item no restaurante; a Ana não vê, porque não trabalha lá
+    restaurant = new_point(client, admin, "Restaurante")
+    carlos = signup(CARLOS, Role.ATENDENTE)
+    link(client, admin, restaurant, carlos)
+    other = client.post(URL, json=new_item, headers=maria.headers).json()["id"]
+    receive(client, carlos, other, restaurant)
+
+    assert [i["id"] for i in triage_queue(client, attendant).json()] == [received]
+    assert [i["id"] for i in triage_queue(client, carlos).json()] == [other]
+    # o admin vê todos, dos mais antigos aos mais novos
+    assert [i["id"] for i in triage_queue(client, admin).json()] == [received, other]
+
+
+def test_published_item_leaves_the_triage_queue(client, attendant, received):
+    publish(client, attendant, received)
+
+    assert triage_queue(client, attendant).json() == []
+
+
+# --- triagem: borders, permissions and privacy ---
+
+# everything ItemOut has; no questions (RN53) and no destination (only ItemTransferOut has it)
+ITEM_OUT_FIELDS = {
+    "id",
+    "category_id",
+    "location_id",
+    "color_id",
+    "collection_point_id",
+    "finder_id",
+    "description",
+    "found_date",
+    "status",
+    "created_at",
+}
+
+
+def post_questions(client, account, item_id, body: dict):
+    return client.post(f"{URL}/{item_id}/questions", json=body, headers=account.headers)
+
+
+def test_rn23_publishing_returns_the_item_without_its_questions(client, attendant, received, point):
+    response = publish(client, attendant, received)
+
+    body = response.json()
+    assert set(body) == ITEM_OUT_FIELDS
+    assert (body["id"], body["status"], body["collection_point_id"]) == (
+        received,
+        "disponivel",
+        point,
+    )
+
+
+def test_users_get_403_not_404_for_questions_on_an_unknown_item(client, maria):
+    # the role is checked before the item is looked up
+    response = publish(client, maria, 999)
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Sem permissão para esta operação"}
+
+
+def test_questions_for_an_invalid_item_id_is_422(client, attendant):
+    response = post_questions(client, attendant, "abc", {"questions": questions(2)})
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"questions": []},
+        {"questions": [{"question": "Cor?"}, {"question": "Marca?"}]},
+    ],
+)
+def test_questions_body_without_questions_or_answers_is_422(client, attendant, received, body):
+    response = post_questions(client, attendant, received, body)
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_rn20_blank_answer_is_422_and_keeps_the_item_in_triage(client, attendant, received, blank):
+    body = {"questions": [{"question": "Cor?", "answer": blank}, *questions(1)]}
+
+    response = post_questions(client, attendant, received, body)
+
+    assert response.status_code == 422
+    assert [i["id"] for i in triage_queue(client, attendant).json()] == [received]
+
+
+# both texts take up to 500 characters; the limit and one past it
+@pytest.mark.parametrize("field", ["question", "answer"])
+@pytest.mark.parametrize(("length", "status"), [(500, 200), (501, 422)])
+def test_rn20_question_and_answer_take_up_to_500_characters(
+    client, attendant, received, field, length, status
+):
+    first = {"question": "Cor?", "answer": "Azul", field: "x" * length}
+
+    response = post_questions(client, attendant, received, {"questions": [first, *questions(1)]})
+
+    assert response.status_code == status
+
+
+def test_rn20_questions_are_saved_without_surrounding_spaces(client, signup, attendant, received):
+    body = {"questions": [{"question": "  Cor da tampa?  ", "answer": " Azul "}, *questions(1)]}
+    post_questions(client, attendant, received, body)
+
+    response = questions_for_claimant(client, signup(JOAO), received)
+
+    assert response.json()[0] == {"position": 1, "question": "Cor da tampa?"}
+
+
+def test_rn41_refused_questions_leave_the_item_in_triage(
+    client, signup, admin, attendant, received
+):
+    restaurant = new_point(client, admin, "Restaurante")
+    carlos = signup(CARLOS, Role.ATENDENTE)
+    link(client, admin, restaurant, carlos)
+
+    response = publish(client, carlos, received)
+
+    assert response.status_code == 403
+    assert [i["id"] for i in triage_queue(client, attendant).json()] == [received]
+    assert [line["event"] for line in history(client, attendant, received).json()] == [
+        "registro",
+        "recebimento",
+    ]
+    assert listed(client) == []
+
+
+def test_rn41_questions_belong_to_the_point_where_the_item_was_received(
+    client, signup, admin, maria, new_item, attendant
+):
+    # RN02: Maria chose Ana's point, but handed the object in at the restaurant
+    restaurant = new_point(client, admin, "Restaurante")
+    carlos = signup(CARLOS, Role.ATENDENTE)
+    link(client, admin, restaurant, carlos)
+    item_id = client.post(URL, json=new_item, headers=maria.headers).json()["id"]
+    receive(client, carlos, item_id, restaurant)
+
+    assert publish(client, attendant, item_id).status_code == 403
+    assert publish(client, carlos, item_id).status_code == 200
+
+
+def test_rn42_publication_by_the_admin_is_signed_by_the_admin(
+    client, admin, attendant, received, point
+):
+    publish(client, admin, received)
+
+    last = history(client, attendant, received).json()[-1]
+    assert (last["event"], last["actor_id"], last["collection_point_id"]) == (
+        "publicacao",
+        admin.id,
+        point,
+    )
+
+
+def test_rn40_attendant_of_two_points_triages_at_both(
+    client, admin, maria, new_item, attendant, received
+):
+    restaurant = new_point(client, admin, "Restaurante")
+    link(client, admin, restaurant, attendant)
+    other = client.post(URL, json=new_item, headers=maria.headers).json()["id"]
+    receive(client, attendant, other, restaurant)
+
+    assert [i["id"] for i in triage_queue(client, attendant).json()] == [received, other]
+    assert publish(client, attendant, other).status_code == 200
+
+
+def test_attendant_without_points_has_an_empty_triage_queue(client, signup, received):
+    carlos = signup(CARLOS, Role.ATENDENTE)
+
+    response = triage_queue(client, carlos)
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_item_not_received_is_not_in_the_triage_queue(client, admin, item):
+    # still with the finder, not with a counter
+    response = triage_queue(client, admin)
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_triage_queue_shows_the_item_without_questions(client, attendant, received, point):
+    [queued] = triage_queue(client, attendant).json()
+
+    assert set(queued) == ITEM_OUT_FIELDS
+    assert (queued["id"], queued["status"], queued["collection_point_id"]) == (
+        received,
+        "em_triagem",
+        point,
+    )
+
+
+# an item in triage has no questions yet, so it takes no claim (scope §5, "Aceita reivindicação")
+def test_item_in_triage_has_no_claim_form(client, signup, clock, received):
+    response = questions_for_claimant(client, signup(JOAO), received)
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Este item não aceita reivindicações"}
+
+
+def test_item_in_triage_takes_no_claim(client, signup, clock, received):
+    joao = signup(JOAO)
+    body = {"item_id": received, "answers": ["Resposta 1", "Resposta 2"]}
+
+    response = client.post("/v1/claims", json=body, headers=joao.headers)
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Este item não aceita reivindicações"}
+    assert client.get("/v1/claims/me", headers=joao.headers).json() == []
+
+
 # --- the custody history ---
 
 
@@ -348,6 +730,7 @@ def test_rn06_approving_and_cancelling_a_claim_write_reserva_and_liberacao(
 ):
     joao = signup(JOAO)
     receive(client, attendant, item, point)
+    publish(client, attendant, item)
     answers = ["Resposta 1", "Resposta 2", "Resposta 3"]
     claim = client.post(
         "/v1/claims", json={"item_id": item, "answers": answers}, headers=joao.headers
@@ -357,9 +740,15 @@ def test_rn06_approving_and_cancelling_a_claim_write_reserva_and_liberacao(
 
     lines = history(client, attendant, item).json()
 
-    assert [line["event"] for line in lines] == ["registro", "recebimento", "reserva", "liberacao"]
+    assert [line["event"] for line in lines] == [
+        "registro",
+        "recebimento",
+        "publicacao",
+        "reserva",
+        "liberacao",
+    ]
     # each line says who acted: the attendant approved, João cancelled
-    assert [line["actor_id"] for line in lines[2:]] == [attendant.id, joao.id]
+    assert [line["actor_id"] for line in lines[3:]] == [attendant.id, joao.id]
 
 
 def test_rn43_deleting_the_account_keeps_the_line_without_the_name(client, admin, maria, item):
@@ -419,12 +808,17 @@ def test_rn53_finder_follows_the_status(client, maria, attendant, item, point):
 
     receive(client, attendant, item, point)
 
+    assert mine(client, maria).json()[0]["status"] == "em_triagem"
+
+    publish(client, attendant, item)
+
     assert mine(client, maria).json()[0]["status"] == "disponivel"
 
 
 def test_rn53_finder_never_sees_who_claimed_the_item(client, signup, maria, attendant, item, point):
     joao = signup(JOAO)
     receive(client, attendant, item, point)
+    publish(client, attendant, item)
     answers = ["Resposta 1", "Resposta 2", "Resposta 3"]
     claim = client.post(
         "/v1/claims", json={"item_id": item, "answers": answers}, headers=joao.headers
@@ -447,9 +841,10 @@ def test_rn53_finder_never_sees_who_claimed_the_item(client, signup, maria, atte
         "found_date",
         "status",
         "created_at",
-        "questions",
     }
     assert "João" not in response.text
+    # nem as perguntas que o atendente escreveu (RN20)
+    assert "Pergunta" not in response.text
 
 
 # --- the public listing ---
@@ -463,9 +858,11 @@ def category_id(client, name: str) -> int:
 
 
 def on_shelf(client, maria, attendant, point, body: dict) -> int:
-    """Registers the item and receives it, so it is on the public listing."""
+    """Registers the item, receives it and writes its questions, so it is on the public
+    listing."""
     item_id = client.post(URL, json=body, headers=maria.headers).json()["id"]
     receive(client, attendant, item_id, point)
+    publish(client, attendant, item_id)
     return item_id
 
 
@@ -476,7 +873,7 @@ def listed(client, **params) -> list[int]:
     return [found["id"] for found in response.json()]
 
 
-# RN50: only what is at a collection point is public
+# RN50: only what is at a collection point, with its questions, is public
 def test_rn50_item_not_received_is_not_listed(client, item):
     response = client.get(URL)
 
@@ -484,9 +881,14 @@ def test_rn50_item_not_received_is_not_listed(client, item):
     assert response.json() == []
 
 
-def test_rn50_received_item_is_listed_without_private_fields(client, attendant, item, point):
-    # the pair of the test above: without it, a route that always answers [] would pass
+def test_rn50_item_in_triage_is_not_listed(client, received):
+    assert listed(client) == []
+
+
+def test_rn50_published_item_is_listed_without_private_fields(client, attendant, item, point):
+    # the pair of the tests above: without it, a route that always answers [] would pass
     receive(client, attendant, item, point)
+    publish(client, attendant, item)
 
     response = client.get(URL)
 

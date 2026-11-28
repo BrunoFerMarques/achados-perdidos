@@ -76,6 +76,7 @@ export type ClaimPickup = {
 
 export type ItemStatus =
   | 'registrado'
+  | 'em_triagem'
   | 'disponivel'
   | 'em_transferencia'
   | 'reservado'
@@ -87,6 +88,7 @@ export type ItemStatus =
 export type CustodyEvent =
   | 'registro'
   | 'recebimento'
+  | 'publicacao'
   | 'transferencia_saida'
   | 'transferencia_chegada'
   | 'reserva'
@@ -150,13 +152,20 @@ export type PublicItem = {
   found_date: string
 }
 
-// one verification question with its expected answer, sent only when registering (RN20, RN23)
+// uma pergunta de verificação com a resposta esperada, enviada só pelo atendente na triagem
+// (RN20, RN23)
 export type QuestionInput = {
   question: string
   answer: string
 }
 
-// the body of POST /v1/items (ItemCreate): no status and no finder, the API fills them in
+// o corpo de POST /v1/items/{id}/questions (TriageIn): de 2 a 5 perguntas (RN20)
+export type TriageIn = {
+  questions: QuestionInput[]
+}
+
+// the body of POST /v1/items (ItemCreate): no status, no finder and no questions; the API fills
+// the first two in, and the attendant writes the questions in the triage
 export type ItemCreate = {
   category_id: number
   location_id: number
@@ -164,11 +173,10 @@ export type ItemCreate = {
   collection_point_id: number
   description: string
   found_date: string
-  questions: QuestionInput[]
 }
 
-// item registrado à espera do recebimento (ItemOut). Só os campos que a tela usa, a API manda
-// mais
+// item visto pela equipe nas filas do recebimento e da triagem (ItemOut). Só os campos que a
+// tela usa, a API manda mais
 export type RegisteredItem = {
   id: number
   category_id: number

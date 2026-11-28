@@ -89,12 +89,14 @@ def item_body(client, origin):
         "collection_point_id": origin,
         "description": "Garrafa azul com adesivo",
         "found_date": "2026-11-14",
-        "questions": [
-            {"question": "Qual a cor da capinha?", "answer": "Azul"},
-            {"question": "Tem algum adesivo? Qual?", "answer": "Banda Queen"},
-            {"question": "Últimos 4 dígitos do número de série?", "answer": "8F3A"},
-        ],
     }
+
+
+QUESTIONS = [
+    {"question": "Qual a cor da capinha?", "answer": "Azul"},
+    {"question": "Tem algum adesivo? Qual?", "answer": "Banda Queen"},
+    {"question": "Últimos 4 dígitos do número de série?", "answer": "8F3A"},
+]
 
 
 @pytest.fixture
@@ -109,11 +111,12 @@ def register(client, maria, item_body):
 
 @pytest.fixture
 def item(client, register, ana, origin, clock):
-    """Na prateleira da origem: recebido pela Ana."""
+    """Na prateleira da origem: recebido pela Ana, que escreveu as perguntas."""
     item_id = register()
     client.post(
         f"{URL}/{item_id}/receive", json={"collection_point_id": origin}, headers=ana.headers
     )
+    client.post(f"{URL}/{item_id}/questions", json={"questions": QUESTIONS}, headers=ana.headers)
     return item_id
 
 
@@ -223,6 +226,36 @@ def test_item_not_received_yet_cannot_be_transferred(client, ana, register, dest
     assert response.status_code == 409
 
 
+def test_item_in_triage_cannot_be_transferred(client, ana, register, origin, destination, clock):
+    # recebido, mas ainda sem as perguntas: não está na prateleira
+    item_id = register()
+    client.post(
+        f"{URL}/{item_id}/receive", json={"collection_point_id": origin}, headers=ana.headers
+    )
+
+    response = send(client, ana, item_id, destination)
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "O item não está disponível"}
+    assert last_event(client, ana, item_id) == "recebimento"
+    assert client.get(f"{URL}/transfers", headers=ana.headers).json() == []
+
+
+def test_rn20_item_in_transfer_takes_no_new_questions(client, ana, joao, item, destination, clock):
+    # as perguntas não mudam depois da triagem, nem a caminho de outro ponto
+    send(client, ana, item, destination)
+
+    response = client.post(
+        f"{URL}/{item}/questions", json={"questions": QUESTIONS[:2]}, headers=ana.headers
+    )
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Mudança de estado não permitida"}
+    form = client.get(f"/v1/claims/items/{item}/questions", headers=joao.headers).json()
+    assert [q["question"] for q in form] == [q["question"] for q in QUESTIONS]
+    assert last_event(client, ana, item) == "transferencia_saida"
+
+
 def test_sending_twice_is_409_and_writes_nothing(client, ana, item, destination, clock):
     send(client, ana, item, destination)
 
@@ -276,7 +309,7 @@ def test_confirming_the_arrival_twice_is_409(client, ana, carlos, item, destinat
 
 
 def test_rn02_reserved_item_is_not_received_again(client, ana, joao, item, origin, clock):
-    # receber de novo colocaria o item na prateleira com a reivindicação aprovada esperando
+    # o recebimento é só a primeira chegada: o item reservado fica esperando o dono
     pending = claim(client, joao, item).json()
     client.post(f"/v1/claims/{pending['id']}/approve", headers=ana.headers)
 

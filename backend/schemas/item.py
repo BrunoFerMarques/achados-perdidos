@@ -21,6 +21,10 @@ class ItemCreate(BaseModel):
     collection_point_id: int
     description: Text
     found_date: date
+    # sem perguntas: quem escreve é o atendente, na triagem
+
+
+class TriageIn(BaseModel):
     # RN20: from 2 to 5 questions, or 422 before the service runs
     questions: Annotated[
         list[QuestionIn], Field(min_length=MIN_QUESTIONS, max_length=MAX_QUESTIONS)
@@ -56,7 +60,7 @@ class ItemOut(BaseModel):
     found_date: date
     status: str
     created_at: datetime
-    questions: list[QuestionOut]
+    # sem as perguntas: o achador não vê o que o atendente pergunta ao dono (RN53)
 
 
 class TransferIn(BaseModel):

@@ -93,8 +93,9 @@ def other_attendant(client, signup, admin):
 
 
 @pytest.fixture
-def register(client, maria, point):
-    """register(status="disponivel") -> id do item registrado pela Maria em `point`."""
+def register(client, admin, maria, point):
+    """register(status="disponivel") -> id do item da Maria em `point`, com as perguntas que o
+    admin escreveu na triagem."""
 
     def first(url: str) -> int:
         return client.get(url).json()[0]["id"]
@@ -106,15 +107,20 @@ def register(client, maria, point):
         "collection_point_id": point,
         "description": "Garrafa azul com adesivo",
         "found_date": "2026-11-14",
-        "questions": [
-            {"question": "Qual a cor da capinha?", "answer": "Azul"},
-            {"question": "Tem algum adesivo? Qual?", "answer": "Banda Queen"},
-            {"question": "Últimos 4 dígitos do número de série?", "answer": "8F3A"},
-        ],
     }
+    questions = [
+        {"question": "Qual a cor da capinha?", "answer": "Azul"},
+        {"question": "Tem algum adesivo? Qual?", "answer": "Banda Queen"},
+        {"question": "Últimos 4 dígitos do número de série?", "answer": "8F3A"},
+    ]
 
     def register(status: str = "disponivel") -> int:
         item_id = client.post("/v1/items", json=body, headers=maria.headers).json()["id"]
+        receipt = {"collection_point_id": point}
+        client.post(f"/v1/items/{item_id}/receive", json=receipt, headers=admin.headers)
+        client.post(
+            f"/v1/items/{item_id}/questions", json={"questions": questions}, headers=admin.headers
+        )
         set_item_status(item_id, status)
         return item_id
 
@@ -269,6 +275,7 @@ def test_unknown_item_is_404(client, joao, clock):
     [
         ("registrado", 409),
         ("disponivel", 201),
+        ("em_triagem", 409),
         ("reservado", 409),
         ("devolvido", 409),
         ("expirado", 409),

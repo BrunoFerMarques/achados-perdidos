@@ -136,6 +136,11 @@ class WrongAnswerCount(InvalidRequestError):
     message = "Responda todas as perguntas do item"
 
 
+class InvalidQuestions(InvalidRequestError):
+    # RN20: de 2 a 5, e uma resposta só de pontuação ficaria vazia e aceitaria resposta em branco
+    message = "Escreva de 2 a 5 perguntas, cada uma com uma resposta que tenha letras ou números"
+
+
 class CategoryNotFound(NotFoundError):
     message = "Categoria não encontrada"
 

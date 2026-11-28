@@ -4,18 +4,12 @@ import { useCatalog } from '../api/catalog'
 import { useAction } from '../api/hooks'
 import { itemsApi } from '../api/items'
 import { usePoints } from '../api/points'
-import type { QuestionInput } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
 import { OptionSelect } from '../components/OptionSelect'
 import { Page } from '../components/Page'
 
-// RN20: from 2 to 5 verification questions (the API answers 422 outside that)
-const MIN_QUESTIONS = 2
-const MAX_QUESTIONS = 5
-const emptyQuestion: QuestionInput = { question: '', answer: '' }
-
-/** Registering a found item: the object, where and when it was found, the counter it goes to,
- * and the questions only the owner can answer. */
+/** Registering a found item: the object, where and when it was found and the counter it goes
+ * to. The questions only the owner can answer are written by the attendant, in the triage. */
 export function RegisterItemPage() {
   const { categories, locations, colors } = useCatalog()
   const { points, pointName } = usePoints()
@@ -25,22 +19,8 @@ export function RegisterItemPage() {
   const [pointId, setPointId] = useState('')
   const [foundDate, setFoundDate] = useState('')
   const [description, setDescription] = useState('')
-  const [questions, setQuestions] = useState([emptyQuestion, emptyQuestion])
   const [itemId, setItemId] = useState<number | null>(null)
   const send = useAction()
-
-  // a new list with one field of one question changed; the others stay as they were
-  function updateQuestion(index: number, field: keyof QuestionInput, value: string) {
-    setQuestions(questions.map((q, i) => (i === index ? { ...q, [field]: value } : q)))
-  }
-
-  function addQuestion() {
-    setQuestions([...questions, emptyQuestion])
-  }
-
-  function removeQuestion(index: number) {
-    setQuestions(questions.filter((_, i) => i !== index))
-  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -53,7 +33,6 @@ export function RegisterItemPage() {
         collection_point_id: Number(pointId),
         description,
         found_date: foundDate,
-        questions,
       })
       setItemId(item.id)
     })
@@ -64,7 +43,7 @@ export function RegisterItemPage() {
       <Page title="Item registrado">
         <p className="ok">
           Item nº {itemId} registrado. Leve o objeto ao balcão de {pointName(Number(pointId))}: ele
-          só aparece no mural depois que o atendente receber.
+          só aparece no mural depois que o atendente receber e escrever as perguntas de verificação.
         </p>
         <p>
           <Link to="/">Voltar ao mural</Link>
@@ -93,48 +72,11 @@ export function RegisterItemPage() {
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
-        {/* RN51: what identifies the owner becomes a question, never the public description */}
+        {/* RN51: what identifies the owner stays with the attendant, never the public description */}
         <p className="muted">
           Todos vão ler esta descrição. Não coloque o que só o dono saberia (nome, número, marca
-          escondida): isso vira uma pergunta abaixo.
+          escondida): o atendente confere o objeto e usa isso nas perguntas para o dono.
         </p>
-
-        <h2>Perguntas de verificação</h2>
-        {questions.map((q, index) => (
-          <fieldset key={index}>
-            <legend>Pergunta {index + 1}</legend>
-            <label>
-              Pergunta
-              <input
-                type="text"
-                required
-                maxLength={500}
-                value={q.question}
-                onChange={(e) => updateQuestion(index, 'question', e.target.value)}
-              />
-            </label>
-            <label>
-              Resposta esperada
-              <input
-                type="text"
-                required
-                maxLength={500}
-                value={q.answer}
-                onChange={(e) => updateQuestion(index, 'answer', e.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              disabled={questions.length <= MIN_QUESTIONS}
-              onClick={() => removeQuestion(index)}
-            >
-              Remover
-            </button>
-          </fieldset>
-        ))}
-        <button type="button" disabled={questions.length >= MAX_QUESTIONS} onClick={addQuestion}>
-          Adicionar pergunta
-        </button>
 
         <FeedbackLine feedback={send.feedback} />
         <button type="submit" disabled={send.pending}>

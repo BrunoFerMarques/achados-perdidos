@@ -20,6 +20,7 @@ import { RegisterItemPage } from './pages/RegisterItemPage'
 import { ReviewClaimsPage } from './pages/ReviewClaimsPage'
 import { SignUpPage } from './pages/SignUpPage'
 import { TransfersPage } from './pages/TransfersPage'
+import { TriagePage } from './pages/TriagePage'
 
 function App() {
   return (
@@ -56,6 +57,10 @@ function App() {
         <Route
           path="/atendimento/recebimento"
           element={<RequireRole roles={STAFF}><ReceiveItemsPage /></RequireRole>}
+        />
+        <Route
+          path="/atendimento/triagem"
+          element={<RequireRole roles={STAFF}><TriagePage /></RequireRole>}
         />
         <Route
           path="/atendimento/analise"

@@ -5,10 +5,11 @@ from itertools import product
 import pytest
 
 from domain.custody import CustodyEvent
-from domain.errors import InvalidTransition
+from domain.errors import InvalidQuestions, InvalidTransition
 from domain.items import (
     DOCUMENT_TEXT,
     DOCUMENTS_CATEGORY,
+    PUBLIC_STATUSES,
     ItemStatus,
     accepts_claims,
     public_text,
@@ -19,7 +20,8 @@ from models import Item
 NOW = datetime(2026, 11, 16, 12, 0, tzinfo=UTC)
 
 ALLOWED = [
-    (ItemStatus.REGISTERED, ItemStatus.AVAILABLE),  # received at the collection point
+    (ItemStatus.REGISTERED, ItemStatus.IN_TRIAGE),  # received at the collection point
+    (ItemStatus.IN_TRIAGE, ItemStatus.AVAILABLE),  # the attendant wrote the questions
     (ItemStatus.REGISTERED, ItemStatus.CANCELLED),  # cancelled before reaching a point
     (ItemStatus.AVAILABLE, ItemStatus.IN_TRANSFER),  # sent to another point
     (ItemStatus.AVAILABLE, ItemStatus.RESERVED),  # a claim was approved
@@ -47,9 +49,9 @@ def test_transition_to_changes_the_status():
     # in memory, no database; plain text, the way the status comes from the database
     item = Item(status="registrado")
 
-    item.transition_to(ItemStatus.AVAILABLE, by=1, at=NOW)
+    item.transition_to(ItemStatus.IN_TRIAGE, by=1, at=NOW)
 
-    assert item.status == ItemStatus.AVAILABLE
+    assert item.status == ItemStatus.IN_TRIAGE
 
 
 def test_transition_to_outside_the_diagram_keeps_the_status():
@@ -84,15 +86,82 @@ def test_rn02_receive_moves_the_item_to_the_counters_point_before_the_line():
 
     item.receive(9, by=3, at=NOW)
 
-    assert item.status == ItemStatus.AVAILABLE
+    assert item.status == ItemStatus.IN_TRIAGE
     assert item.collection_point_id == 9
     assert [(r.event, r.collection_point_id) for r in item.history] == [(CustodyEvent.RECEIPT, 9)]
+
+
+# --- triagem: o atendente escreve as perguntas (RN20) ---
+
+QUESTIONS = [("Qual a cor da tampa?", "Azul"), ("De que banda é o adesivo?", "Queen")]
+
+
+def test_rn20_publish_numbers_the_questions_and_puts_the_item_on_the_listing():
+    item = Item(status=ItemStatus.IN_TRIAGE, collection_point_id=9)
+
+    item.publish(QUESTIONS, by=3, at=NOW)
+
+    assert item.status == ItemStatus.AVAILABLE
+    assert [(q.position, q.question, q.answer) for q in item.questions] == [
+        (1, "Qual a cor da tampa?", "Azul"),
+        (2, "De que banda é o adesivo?", "Queen"),
+    ]
+    [record] = item.history
+    assert (record.event, record.collection_point_id, record.actor_id) == (
+        CustodyEvent.PUBLICATION,
+        9,
+        3,
+    )
+
+
+@pytest.mark.parametrize("status", [s for s in ItemStatus if s != ItemStatus.IN_TRIAGE])
+def test_only_an_item_in_triage_takes_questions(status):
+    item = Item(status=status, collection_point_id=9)
+
+    with pytest.raises(InvalidTransition):
+        item.publish(QUESTIONS, by=3, at=NOW)
+
+    # recusado, nada muda: nem as perguntas, nem o status, nem o histórico
+    assert item.status == status
+    assert item.questions == []
+    assert item.history == []
+
+
+@pytest.mark.parametrize(
+    "questions",
+    [
+        QUESTIONS[:1],  # uma só
+        QUESTIONS * 3,  # seis
+        [("Tem adesivo?", "-"), QUESTIONS[0]],  # sem letra nem número: ficaria vazia
+    ],
+    ids=["one", "six", "punctuation-only-answer"],
+)
+def test_rn20_publish_refuses_questions_outside_the_rule(questions):
+    # a API já barra pelo schema; o model garante a regra para qualquer outro caminho
+    item = Item(status=ItemStatus.IN_TRIAGE, collection_point_id=9)
+
+    with pytest.raises(InvalidQuestions):
+        item.publish(questions, by=3, at=NOW)
+
+    assert item.status == ItemStatus.IN_TRIAGE
+    assert item.questions == []
+    assert item.history == []
+
+
+@pytest.mark.parametrize("count", [2, 5])
+def test_rn20_publish_takes_2_to_5_questions(count):
+    item = Item(status=ItemStatus.IN_TRIAGE, collection_point_id=9)
+
+    item.publish([(f"Pergunta {n}?", f"Resposta {n}") for n in range(count)], by=3, at=NOW)
+
+    assert len(item.questions) == count
 
 
 @pytest.mark.parametrize(
     ("status", "accepts"),
     [
         (ItemStatus.REGISTERED, False),
+        (ItemStatus.IN_TRIAGE, False),
         (ItemStatus.AVAILABLE, True),
         (ItemStatus.IN_TRANSFER, True),
         (ItemStatus.RESERVED, False),
@@ -105,6 +174,25 @@ def test_rn02_receive_moves_the_item_to_the_counters_point_before_the_line():
 def test_only_items_on_a_shelf_or_on_their_way_accept_claims(status, accepts):
     # coluna "Aceita nova reivindicação" da tabela de status do item no escopo
     assert accepts_claims(status) is accepts
+
+
+@pytest.mark.parametrize(
+    ("status", "public"),
+    [
+        (ItemStatus.REGISTERED, False),
+        (ItemStatus.IN_TRIAGE, False),
+        (ItemStatus.AVAILABLE, True),
+        (ItemStatus.IN_TRANSFER, True),
+        (ItemStatus.RESERVED, False),
+        (ItemStatus.RETURNED, False),
+        (ItemStatus.EXPIRED, False),
+        (ItemStatus.DISPOSED, False),
+        (ItemStatus.CANCELLED, False),
+    ],
+)
+def test_rn50_only_items_on_a_shelf_or_on_their_way_are_public(status, public):
+    # coluna "Na listagem pública" da tabela de status do item no escopo
+    assert (status in PUBLIC_STATUSES) is public
 
 
 # RN52: a document's description has personal data; the listing shows a fixed text instead
