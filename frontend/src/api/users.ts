@@ -19,6 +19,11 @@ export const usersApi = {
   register: (name: string, email: string, password: string) =>
     api<User>('/v1/users', post({ name, email, password })),
 
+  // a própria conta (o admin também pode a de outros): só muda o que foi enviado
+  update: (userId: number, data: { name?: string; email?: string; password?: string }) =>
+    api<User>(`/v1/users/${userId}`, patch(data)),
+  remove: (userId: number) => api<void>(`/v1/users/${userId}`, { method: 'DELETE' }),
+
   // daqui para baixo, só o admin
   all: allUsers,
   changeRole: (userId: number, role: Role) =>

@@ -4,6 +4,7 @@ import { RequireRole } from './auth/RequireRole'
 import { ADMINS, CLAIMANTS, STAFF } from './auth/roles'
 import { Header } from './components/Header'
 import { Page } from './components/Page'
+import { AdminCatalogPage } from './pages/AdminCatalogPage'
 import { AdminDeadlinesPage } from './pages/AdminDeadlinesPage'
 import { AdminPointsPage } from './pages/AdminPointsPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
@@ -13,6 +14,7 @@ import { HistoryPage } from './pages/HistoryPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { LostReportsPage } from './pages/LostReportsPage'
+import { AccountPage } from './pages/AccountPage'
 import { MyClaimsPage } from './pages/MyClaimsPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { MyItemsPage } from './pages/MyItemsPage'
@@ -32,6 +34,10 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/criar-conta" element={<SignUpPage />} />
+        <Route
+          path="/minha-conta"
+          element={<RequireAuth><AccountPage /></RequireAuth>}
+        />
         <Route
           path="/itens/novo"
           element={<RequireAuth><RegisterItemPage /></RequireAuth>}
@@ -61,6 +67,10 @@ function App() {
           element={<RequireRole roles={STAFF}><ReceiveItemsPage /></RequireRole>}
         />
         <Route
+          path="/atendimento/registrar"
+          element={<RequireRole roles={STAFF}><RegisterItemPage atCounter /></RequireRole>}
+        />
+        <Route
           path="/atendimento/triagem"
           element={<RequireRole roles={STAFF}><TriagePage /></RequireRole>}
         />
@@ -87,6 +97,10 @@ function App() {
         <Route
           path="/admin/pontos"
           element={<RequireRole roles={ADMINS}><AdminPointsPage /></RequireRole>}
+        />
+        <Route
+          path="/admin/listas"
+          element={<RequireRole roles={ADMINS}><AdminCatalogPage /></RequireRole>}
         />
         <Route
           path="/admin/prazos"

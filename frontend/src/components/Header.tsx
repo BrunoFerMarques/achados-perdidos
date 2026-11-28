@@ -56,6 +56,7 @@ export function Header() {
           {isStaff && (
             <div className="nav-group">
               <NavLink to="/atendimento/recebimento">Receber</NavLink>
+              <NavLink to="/atendimento/registrar">Registrar no balcão</NavLink>
               <NavLink to="/atendimento/triagem">Triagem</NavLink>
               <NavLink to="/atendimento/analise">Analisar</NavLink>
               <NavLink to="/atendimento/retirada">Retirada</NavLink>
@@ -68,6 +69,7 @@ export function Header() {
             <div className="nav-group">
               <NavLink to="/admin/pontos">Pontos</NavLink>
               <NavLink to="/admin/usuarios">Usuários</NavLink>
+              <NavLink to="/admin/listas">Listas</NavLink>
               <NavLink to="/admin/prazos">Prazos</NavLink>
             </div>
           )}
@@ -77,9 +79,9 @@ export function Header() {
           <div className="session">
             {user ? (
               <>
-                <span className="session-name">
+                <Link to="/minha-conta" className="session-name" title="Minha conta">
                   {user.name} ({ROLE[user.role]})
-                </span>
+                </Link>
                 <button type="button" className="button" onClick={handleLogout}>
                   Sair
                 </button>

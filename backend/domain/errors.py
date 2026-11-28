@@ -153,6 +153,16 @@ class ColorNotFound(NotFoundError):
     message = "Cor não encontrada"
 
 
+class CatalogNameExists(ConflictError):
+    # categorias, locais e cores têm nome único, cada lista separada
+    message = "Já existe um item com este nome na lista"
+
+
+class ProtectedCategory(ConflictError):
+    # RN52: a listagem pública e a busca reconhecem os documentos pelo nome da categoria
+    message = "A categoria Documentos não pode ser renomeada: o mural esconde os documentos por ela"
+
+
 class ItemAlreadyAtThisPoint(InvalidRequestError):
     message = "O item já está neste ponto de coleta"
 

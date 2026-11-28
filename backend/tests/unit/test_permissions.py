@@ -6,10 +6,12 @@ import pytest
 from domain.errors import PermissionDenied
 from domain.permissions import (
     can_cancel_claim,
+    can_cancel_registration,
     can_change_role,
     can_claim,
     can_dispose_items,
     can_list_users,
+    can_manage_catalog,
     can_manage_collection_points,
     can_manage_user,
     can_operate_item,
@@ -201,6 +203,22 @@ def test_rn20_questions_need_the_items_point_and_someone_elses_item(
 
 
 @pytest.mark.parametrize(
+    ("role", "finder_id", "allowed"),
+    [
+        (Role.USUARIO, OWN_ID, True),
+        (Role.USUARIO, OTHER_ID, False),
+        # nem a equipe desiste do registro de outra pessoa
+        (Role.ATENDENTE, OTHER_ID, False),
+        (Role.ADMIN, OTHER_ID, False),
+        # a conta do achador foi apagada: ninguém mais cancela
+        (Role.ADMIN, None, False),
+    ],
+)
+def test_rn01_only_the_finder_cancels_the_registration(role, finder_id, allowed):
+    assert can_cancel_registration(FakeActor(OWN_ID, role), finder_id) is allowed
+
+
+@pytest.mark.parametrize(
     ("role", "allowed"),
     [(Role.USUARIO, False), (Role.ATENDENTE, True), (Role.ADMIN, True)],
 )
@@ -214,6 +232,14 @@ def test_staff_disposes_expired_items(role, allowed):
 )
 def test_only_admin_runs_the_deadlines_on_demand(role, allowed):
     assert can_run_deadlines(FakeActor(OWN_ID, role)) is allowed
+
+
+@pytest.mark.parametrize(
+    ("role", "allowed"),
+    [(Role.USUARIO, False), (Role.ATENDENTE, False), (Role.ADMIN, True)],
+)
+def test_only_admin_changes_categories_locations_and_colors(role, allowed):
+    assert can_manage_catalog(FakeActor(OWN_ID, role)) is allowed
 
 
 def test_ensure_raises_permission_denied_when_not_allowed():

@@ -50,6 +50,22 @@ def register_item(payload: ItemCreate, current_user: CurrentUserDep, items: Item
     )
 
 
+@router.post("/counter", status_code=201, response_model=ItemOut)
+def register_item_at_counter(
+    payload: ItemCreate, current_user: CurrentUserDep, items: ItemServiceDep
+):
+    # fluxo 4.1, alternativa: o atendente registra o que deixaram no balcão, já em triagem
+    return items.register_at_counter(
+        current_user,
+        category_id=payload.category_id,
+        location_id=payload.location_id,
+        color_id=payload.color_id,
+        collection_point_id=payload.collection_point_id,
+        description=payload.description,
+        found_date=payload.found_date,
+    )
+
+
 @router.post("/{item_id}/receive", response_model=ItemOut)
 def receive_item(
     item_id: int, payload: ReceiveIn, current_user: CurrentUserDep, items: ItemServiceDep
@@ -104,6 +120,12 @@ def arrive_item(item_id: int, current_user: CurrentUserDep, items: ItemServiceDe
 def list_items_in_transfer(current_user: CurrentUserDep, items: ItemServiceDep):
     # itens saindo ou chegando nos pontos de quem pediu
     return items.list_in_transfer(current_user)
+
+
+@router.post("/{item_id}/cancel", response_model=ItemOut)
+def cancel_item(item_id: int, current_user: CurrentUserDep, items: ItemServiceDep):
+    # RN01: o achador desiste do registro antes de levar o item ao balcão
+    return items.cancel(current_user, item_id)
 
 
 @router.post("/{item_id}/dispose", response_model=ItemOut)
