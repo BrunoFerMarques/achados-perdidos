@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 
 from domain.errors import (
     AttendantAlreadyLinked,
-    CatalogNameExists,
     CollectionPointNameExists,
     ConflictError,
     EmailAlreadyExists,
@@ -28,10 +27,6 @@ from repositories.user import UserRepository
 CONFLICTS: dict[str, type[ConflictError]] = {
     "users_email_key": EmailAlreadyExists,
     "collection_points_name_key": CollectionPointNameExists,
-    # as três listas fixas, cada uma com o nome único
-    "categories_name_key": CatalogNameExists,
-    "locations_name_key": CatalogNameExists,
-    "colors_name_key": CatalogNameExists,
     # the same attendant linked twice to the same point
     "collection_point_attendants_pkey": AttendantAlreadyLinked,
     # pedidos simultâneos que passaram juntos pela checagem do service

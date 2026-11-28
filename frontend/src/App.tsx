@@ -5,7 +5,6 @@ import { ADMINS, CLAIMANTS, STAFF } from './auth/roles'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Page } from './components/Page'
-import { AdminCatalogPage } from './pages/AdminCatalogPage'
 import { AdminDeadlinesPage } from './pages/AdminDeadlinesPage'
 import { AdminPointsPage } from './pages/AdminPointsPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
@@ -98,10 +97,6 @@ function App() {
         <Route
           path="/admin/pontos"
           element={<RequireRole roles={ADMINS}><AdminPointsPage /></RequireRole>}
-        />
-        <Route
-          path="/admin/listas"
-          element={<RequireRole roles={ADMINS}><AdminCatalogPage /></RequireRole>}
         />
         <Route
           path="/admin/prazos"

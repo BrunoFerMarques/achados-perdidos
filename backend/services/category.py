@@ -1,19 +1,12 @@
-from domain.errors import CategoryNotFound, ProtectedCategory
-from domain.items import DOCUMENTS_CATEGORY
+from collections.abc import Sequence
+
 from models import Category
-from repositories.category import CategoryRepository
-from services.catalog import CatalogService
+from repositories.unit_of_work import UnitOfWork
 
 
-class CategoryService(CatalogService[Category]):
-    model = Category
-    not_found = CategoryNotFound
+class CategoryService:
+    def __init__(self, uow: UnitOfWork):
+        self._uow = uow
 
-    def _repository(self) -> CategoryRepository:
-        return self._uow.categories
-
-    def _check_rename(self, entry: Category) -> None:
-        # RN52: o mural mostra um texto fixo e a busca pula os documentos pelo nome da categoria;
-        # renomeada, os documentos apareceriam com o nome do dono
-        if entry.name == DOCUMENTS_CATEGORY:
-            raise ProtectedCategory()
+    def list_all(self) -> Sequence[Category]:
+        return self._uow.categories.list_all()

@@ -122,11 +122,6 @@ def can_run_deadlines(actor: Actor) -> bool:
     return actor.role == Role.ADMIN
 
 
-def can_manage_catalog(actor: Actor) -> bool:
-    # categorias, locais e cores valem para o site inteiro, então só o admin muda
-    return actor.role == Role.ADMIN
-
-
 def can_manage_collection_points(actor: Actor) -> bool:
     # RN40: only an admin registers collection points and links attendants
     return actor.role == Role.ADMIN

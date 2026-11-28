@@ -11,7 +11,6 @@ from domain.permissions import (
     can_claim,
     can_dispose_items,
     can_list_users,
-    can_manage_catalog,
     can_manage_collection_points,
     can_manage_user,
     can_operate_item,
@@ -232,14 +231,6 @@ def test_staff_disposes_expired_items(role, allowed):
 )
 def test_only_admin_runs_the_deadlines_on_demand(role, allowed):
     assert can_run_deadlines(FakeActor(OWN_ID, role)) is allowed
-
-
-@pytest.mark.parametrize(
-    ("role", "allowed"),
-    [(Role.USUARIO, False), (Role.ATENDENTE, False), (Role.ADMIN, True)],
-)
-def test_only_admin_changes_categories_locations_and_colors(role, allowed):
-    assert can_manage_catalog(FakeActor(OWN_ID, role)) is allowed
 
 
 def test_ensure_raises_permission_denied_when_not_allowed():
