@@ -3,15 +3,11 @@ from collections.abc import Sequence
 from sqlalchemy import select
 
 from models import CollectionPoint, CollectionPointAttendant, User
-from repositories.base import Repository
+from repositories.base import NamedRepository, Repository
 
 
-class CollectionPointRepository(Repository[CollectionPoint]):
+class CollectionPointRepository(NamedRepository[CollectionPoint]):
     model = CollectionPoint
-
-    def list_all(self) -> Sequence[CollectionPoint]:
-        stmt = select(CollectionPoint).order_by(CollectionPoint.name)
-        return self._session.scalars(stmt).all()
 
     def list_of_attendant(self, user_id: int) -> Sequence[CollectionPoint]:
         # pontos em que o atendente está vinculado, por nome

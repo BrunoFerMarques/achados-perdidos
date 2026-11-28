@@ -4,6 +4,7 @@ questions they take and what the public listing shows of them."""
 from enum import StrEnum
 
 from domain.errors import InvalidTransition
+from domain.verification import normalize
 
 
 class ItemStatus(StrEnum):
@@ -78,3 +79,9 @@ def changes_documents_category(name: str, new_name: str | None, active: bool | N
     documents on the listing; deactivated, a finder would register a document under another
     category, with its description in the open."""
     return name == DOCUMENTS_CATEGORY and (new_name not in (None, name) or active is False)
+
+
+def looks_like_documents(name: str) -> bool:
+    """Another category named like a document one ("documentos", "Documentos pessoais") would
+    get the documents a finder files there, with their descriptions on the listing (RN52)."""
+    return "document" in normalize(name)

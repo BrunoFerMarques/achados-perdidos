@@ -5,34 +5,36 @@ from domain.errors import (
     CategoryNotFound,
     ColorInactive,
     ColorNotFound,
-    DomainError,
+    ConflictError,
     LocationInactive,
     LocationNotFound,
     NotFoundError,
 )
 from domain.permissions import can_manage_catalog, ensure
+from domain.verification import normalize
 from models import Category, Color, Location, User
-from repositories.base import CatalogRepository
+from repositories.base import NamedRepository
 from repositories.unit_of_work import UnitOfWork
 
 
 class CatalogService[T: (Category, Location, Color)]:
     """Categorias, locais e cores: listas fixas que valem para todos os pontos, e só o admin muda
-    (§8). Nada é apagado: desativada, a entrada sai dos formulários e continua nos itens e
-    relatos que já a usam."""
+    (scope §8). Nada é apagado: desativada, a entrada sai dos formulários e continua nos itens e
+    relatos que já a usam, e por isso a lista pública traz todas."""
 
     not_found: type[NotFoundError]
+    name_exists: type[ConflictError]
 
-    def __init__(self, uow: UnitOfWork, entries: CatalogRepository[T]):
+    def __init__(self, uow: UnitOfWork, entries: NamedRepository[T]):
         self._uow = uow
         self._entries = entries
 
     def list_all(self) -> Sequence[T]:
-        # público, com as desativadas: as telas ainda mostram o nome delas nos itens antigos
         return self._entries.list_all()
 
     def create(self, actor: User, name: str) -> T:
         ensure(can_manage_catalog(actor))
+        self._check_change(None, name, None)
         entry = self._entries.model(name=name)
         self._entries.add(entry)
         self._uow.commit()
@@ -54,20 +56,27 @@ class CatalogService[T: (Category, Location, Color)]:
         self._uow.commit()
         return entry
 
-    def _check_change(self, entry: T, name: str | None, active: bool | None) -> None:
-        """Uma lista que recusa alguma mudança sobrescreve isto; por padrão, tudo pode."""
+    def _check_change(self, entry: T | None, name: str | None, active: bool | None) -> None:
+        """Confere a entrada nova (entry None) ou a mudança. Template Method: uma lista com regra
+        própria sobrescreve e chama esta."""
+        if name is None:
+            return
+        # "celular" ao lado de "Celular", ou "Eletronicos" de "Eletrônicos", dividiria os itens
+        # em duas entradas, e o match não casaria uma com a outra; o UNIQUE do banco só pega o
+        # nome idêntico
+        taken = {normalize(other.name) for other in self._entries.list_all() if other is not entry}
+        if normalize(name) in taken:
+            raise self.name_exists()
 
 
 def check_choices(uow: UnitOfWork, category_id: int, location_id: int, color_id: int) -> None:
     """O item e o relato de perda escolhem uma entrada de cada lista. Um id que não existe é 404,
     e não um erro de chave estrangeira (500); uma entrada desativada é 422."""
-    choices: list[tuple[Category | Location | Color | None, type[DomainError], type[DomainError]]]
-    choices = [
+    for entry, not_found, inactive in (
         (uow.categories.get(category_id), CategoryNotFound, CategoryInactive),
         (uow.locations.get(location_id), LocationNotFound, LocationInactive),
         (uow.colors.get(color_id), ColorNotFound, ColorInactive),
-    ]
-    for entry, not_found, inactive in choices:
+    ):
         if entry is None:
             raise not_found()
         if not entry.active:

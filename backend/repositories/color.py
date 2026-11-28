@@ -1,6 +1,6 @@
 from models import Color
-from repositories.base import CatalogRepository
+from repositories.base import NamedRepository
 
 
-class ColorRepository(CatalogRepository[Color]):
+class ColorRepository(NamedRepository[Color]):
     model = Color

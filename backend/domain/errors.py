@@ -189,6 +189,11 @@ class ColorInactive(InvalidRequestError):
     message = "Esta cor foi desativada; escolha outra"
 
 
+class DocumentsLookalikeCategory(ConflictError):
+    # RN52: só a categoria Documentos esconde a descrição no mural
+    message = "Documentos ficam na categoria Documentos; escolha outro nome"
+
+
 class ProtectedCategory(ConflictError):
     # RN52: o mural esconde a descrição dos documentos pelo nome desta categoria
     message = "A categoria Documentos não pode ser renomeada nem desativada"

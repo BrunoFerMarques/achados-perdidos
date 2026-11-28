@@ -1,6 +1,6 @@
 from models import Location
-from repositories.base import CatalogRepository
+from repositories.base import NamedRepository
 
 
-class LocationRepository(CatalogRepository[Location]):
+class LocationRepository(NamedRepository[Location]):
     model = Location

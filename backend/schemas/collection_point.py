@@ -1,12 +1,10 @@
-from typing import Annotated
+from pydantic import BaseModel, ConfigDict
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
-
-PointName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+from schemas.common import Name
 
 
 class CollectionPointCreate(BaseModel):
-    name: PointName
+    name: Name
 
 
 class CollectionPointOut(BaseModel):

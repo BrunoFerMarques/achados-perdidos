@@ -1,6 +1,6 @@
 from models import Category
-from repositories.base import CatalogRepository
+from repositories.base import NamedRepository
 
 
-class CategoryRepository(CatalogRepository[Category]):
+class CategoryRepository(NamedRepository[Category]):
     model = Category
