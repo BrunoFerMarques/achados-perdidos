@@ -36,6 +36,7 @@ export function Header() {
           {user && STAFF.includes(user.role) && (
             <>
               <NavLink to="/atendimento/recebimento">Receber</NavLink>
+              <NavLink to="/atendimento/triagem">Triagem</NavLink>
               <NavLink to="/atendimento/analise">Analisar</NavLink>
               <NavLink to="/atendimento/retirada">Retirada</NavLink>
               <NavLink to="/atendimento/transferencias">Transferências</NavLink>

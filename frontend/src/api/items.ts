@@ -1,7 +1,14 @@
 import { api, post } from './client'
-import type { ItemCreate, ItemTransfer, PublicItem, ReceiveIn, RegisteredItem } from './types'
+import type {
+  ItemCreate,
+  ItemTransfer,
+  PublicItem,
+  TriageIn,
+  ReceiveIn,
+  RegisteredItem,
+} from './types'
 
-// the public listing (RN50): no token needed; only items already at a counter come back
+// the public listing (RN50): no token needed; only items on a shelf or on their way come back
 export const itemsApi = {
   // every filter is optional and goes in the query string; an empty one stays out
   listPublic: (params: URLSearchParams) => api<PublicItem[]>(`/v1/items?${params}`),
@@ -14,6 +21,13 @@ export const receiptsApi = {
   list: () => api<RegisteredItem[]>('/v1/items/registered'),
   receive: (itemId: number, data: ReceiveIn) =>
     api<{ id: number }>(`/v1/items/${itemId}/receive`, post(data)),
+}
+
+// triagem: o atendente escreve as perguntas do item recebido, e ele entra no mural
+export const triageApi = {
+  list: () => api<RegisteredItem[]>('/v1/items/triage'),
+  publish: (itemId: number, data: TriageIn) =>
+    api<{ id: number }>(`/v1/items/${itemId}/questions`, post(data)),
 }
 
 // transferência entre pontos
