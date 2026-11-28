@@ -21,18 +21,23 @@ def client():
 CATALOG_TABLES = ("categories", "locations", "colors")
 
 
-@pytest.fixture(autouse=True)
-def empty_users(test_database):
-    # the API commits for real, so every test starts and ends with empty tables;
-    # CASCADE also empties collection_point_attendants, which points at both
+@pytest.fixture(scope="session")
+def last_seeded(test_database) -> dict[str, int]:
+    """The highest id of each list once the migrations ran. A run killed before its teardown
+    leaves its entries behind, and they then count as seeded: delete them by hand."""
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-        last_seeded = {
+        return {
             table: conn.execute(
                 sql.SQL("SELECT coalesce(max(id), 0) FROM {}").format(sql.Identifier(table))
             ).fetchone()[0]
             for table in CATALOG_TABLES
         }
 
+
+@pytest.fixture(autouse=True)
+def clean_database(last_seeded):
+    # the API commits for real, so every test starts and ends with empty tables;
+    # CASCADE also empties collection_point_attendants, which points at both
     def truncate():
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
             conn.execute("TRUNCATE users, collection_points RESTART IDENTITY CASCADE")

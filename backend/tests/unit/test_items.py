@@ -13,6 +13,7 @@ from domain.items import (
     ItemStatus,
     accepts_claims,
     changes_documents_category,
+    looks_like_documents,
     public_text,
     transition,
 )
@@ -217,6 +218,35 @@ def test_rn52_a_document_shows_only_the_fixed_text():
 )
 def test_rn52_documents_category_is_not_renamed_nor_deactivated(name, new_name, active, changes):
     assert changes_documents_category(name, new_name, active) is changes
+
+
+@pytest.mark.parametrize("new_name", ["documentos", "DOCUMENTOS", "Documentos "])
+def test_rn52_a_rename_that_only_changes_case_or_spaces_still_changes_documents(new_name):
+    # public_text compara o nome exato: com "documentos" a descrição já iria para o mural; os
+    # espaços das pontas o schema tira antes de chegar aqui
+    assert changes_documents_category(DOCUMENTS_CATEGORY, new_name, None) is True
+
+
+@pytest.mark.parametrize(
+    ("name", "looks"),
+    [
+        ("documentos", True),
+        ("DOCUMENTOS", True),
+        ("Documentos pessoais", True),
+        ("Porta-documentos", True),
+        ("Documentação", True),
+        ("Chaves", False),
+        ("RG e CNH", False),  # o nome não diz; aí é com o admin
+    ],
+)
+def test_rn52_another_category_named_like_documents(name, looks):
+    assert looks_like_documents(name) is looks
+
+
+def test_rn52_renaming_another_category_to_documents_is_not_this_rule():
+    # esta regra só guarda a Documentos que já existe; outra categoria com o mesmo nome quem
+    # barra é o nome único
+    assert changes_documents_category("Chaves", DOCUMENTS_CATEGORY, None) is False
 
 
 def test_any_other_category_shows_its_own_description():

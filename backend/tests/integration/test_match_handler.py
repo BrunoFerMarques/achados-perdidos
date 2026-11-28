@@ -4,12 +4,16 @@ from datetime import date
 import pytest
 from sqlalchemy import select
 
+from domain.errors import ColorInactive
 from domain.items import ItemStatus
 from domain.lost_reports import LostReportStatus
 from domain.match import DEFAULT_CONFIG, calculate_match
 from domain.roles import Role
 from models import Category, CollectionPoint
+from services.category import CategoryService
+from services.color import ColorService
 from services.item import ItemService
+from services.location import LocationService
 from services.lost_report import LostReportService
 from services.match_handler import MatchHandler
 
@@ -342,6 +346,64 @@ def test_rn31_transfer_arrival_matches_without_duplicates(
     assert len(second_notifications) == 1
     assert second_notifications[0].lost_report_id == second_report.id
     assert second_notifications[0].item_id == item.id
+
+
+# --- RN30: desativar uma entrada do catálogo não tira os relatos antigos do match ---
+
+
+@pytest.fixture
+def fresh_choices(uow, admin):
+    """Categoria, local e cor novos, que o teste pode desativar (a Documentos não pode, RN52)."""
+    return (
+        CategoryService(uow).create(admin, "Garrafas térmicas").id,
+        LocationService(uow).create(admin, "Ginásio").id,
+        ColorService(uow).create(admin, "Turquesa").id,
+    )
+
+
+@pytest.mark.parametrize(
+    ("service", "position"),
+    [(CategoryService, 0), (LocationService, 1), (ColorService, 2)],
+    ids=["category", "location", "color"],
+)
+def test_rn30_report_still_matches_after_its_entry_is_deactivated(
+    uow,
+    owner,
+    admin,
+    origin,
+    new_item,
+    item_service,
+    report_service,
+    fresh_choices,
+    service,
+    position,
+):
+    # desativada, a entrada só sai dos formulários; o relato feito antes continua ATIVO
+    report = report_service.create(owner, *fresh_choices, "Garrafa azul", date(2026, 11, 14))
+    item = new_item(ItemStatus.REGISTERED)
+    item.category_id, item.location_id, item.color_id = fresh_choices
+    uow.commit()
+    service(uow).update(admin, fresh_choices[position], active=False)
+
+    publish(item_service, admin, item.id, origin.id)
+
+    notifications = uow.notifications.list_by_user(owner.id)
+    assert [(n.lost_report_id, n.item_id) for n in notifications] == [(report.id, item.id)]
+
+
+def test_rn30_report_refused_for_a_deactivated_entry_is_not_saved_nor_matched(
+    uow, owner, admin, new_item, report_service, fresh_choices
+):
+    item = new_item(ItemStatus.AVAILABLE)
+    item.category_id, item.location_id, item.color_id = fresh_choices
+    uow.commit()
+    ColorService(uow).update(admin, fresh_choices[2], active=False)
+
+    with pytest.raises(ColorInactive):
+        report_service.create(owner, *fresh_choices, "Garrafa azul", date(2026, 11, 14))
+
+    assert uow.lost_reports.list_by_user(owner.id) == []
+    assert uow.notifications.list_by_user(owner.id) == []
 
 
 # --- Isolamento de falhas ---
