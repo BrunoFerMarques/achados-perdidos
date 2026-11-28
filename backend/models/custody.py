@@ -14,7 +14,7 @@ class CustodyRecord(Base):
     __tablename__ = "custody_records"
     __table_args__ = (
         CheckConstraint(
-            "event IN ('registro', 'recebimento', 'transferencia_saida', "
+            "event IN ('registro', 'recebimento', 'publicacao', 'transferencia_saida', "
             "'transferencia_chegada', 'reserva', 'liberacao', 'devolucao', 'expiracao', "
             "'destinacao', 'cancelamento')",
             name="event",

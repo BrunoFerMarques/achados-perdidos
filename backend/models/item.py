@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import date, datetime
 
 from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Identity, func
@@ -5,12 +6,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from domain.custody import EVENTS
 from domain.errors import (
+    InvalidQuestions,
     InvalidTransition,
     ItemAlreadyAtThisPoint,
     ItemNotAvailable,
     ItemNotInTransfer,
 )
-from domain.items import ItemStatus, public_text, transition
+from domain.items import MAX_QUESTIONS, MIN_QUESTIONS, ItemStatus, public_text, transition
+from domain.verification import normalize
 from models.base import Base
 from models.category import Category
 from models.custody import CustodyRecord
@@ -23,8 +26,8 @@ class Item(Base):
     __table_args__ = (
         CheckConstraint("btrim(description) <> ''", name="description"),
         CheckConstraint(
-            "status IN ('registrado', 'disponivel', 'em_transferencia', 'reservado', "
-            "'devolvido', 'expirado', 'destinado', 'cancelado')",
+            "status IN ('registrado', 'em_triagem', 'disponivel', 'em_transferencia', "
+            "'reservado', 'devolvido', 'expirado', 'destinado', 'cancelado')",
             name="status",
         ),
         # destino só enquanto o item está em transferência, e nunca igual à origem
@@ -83,12 +86,29 @@ class Item(Base):
         )
 
     def receive(self, point_id: int, *, by: int, at: datetime) -> None:
-        # só item registrado pode ser recebido. Reservado e em transferência também voltam pra
-        # DISPONIVEL no diagrama, mas por outros caminhos (reivindicação e arrive)
+        # antes de trocar o ponto: um recebimento recusado (409) não move o item
         if self.status != ItemStatus.REGISTERED:
             raise InvalidTransition()
         # RN02: the item now belongs to the point where it was handed in, and the line says so
         self.collection_point_id = point_id
+        # fica em triagem até o atendente cadastrar as perguntas
+        self.transition_to(ItemStatus.IN_TRIAGE, by=by, at=at)
+
+    def publish(self, questions: Sequence[tuple[str, str]], *, by: int, at: datetime) -> None:
+        # RN20: só o item em triagem recebe as perguntas, e com elas entra no mural
+        if self.status != ItemStatus.IN_TRIAGE:
+            raise InvalidTransition()
+        # de 2 a 5, e nenhuma resposta que a normalização deixaria vazia (ex.: "-")
+        if not MIN_QUESTIONS <= len(questions) <= MAX_QUESTIONS or any(
+            not normalize(answer) for _, answer in questions
+        ):
+            raise InvalidQuestions()
+        # posições 1, 2, ... na ordem em que o atendente escreveu; um item registrado antes da
+        # triagem existir ainda pode ter as perguntas do achador, e estas tomam o lugar delas
+        self.questions = [
+            ItemQuestion(position=n, question=q, answer=a)
+            for n, (q, a) in enumerate(questions, start=1)
+        ]
         self.transition_to(ItemStatus.AVAILABLE, by=by, at=at)
 
     def transfer_to(self, point_id: int, *, by: int, at: datetime) -> None:

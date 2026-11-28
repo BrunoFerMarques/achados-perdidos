@@ -91,6 +91,22 @@ def can_receive_items(actor: Actor) -> bool:
     return actor.role in (Role.ATENDENTE, Role.ADMIN)
 
 
+def can_triage_items(actor: Actor) -> bool:
+    # a triagem é da equipe; cada item, só no ponto onde ele está (can_write_questions)
+    return actor.role in (Role.ATENDENTE, Role.ADMIN)
+
+
+def can_write_questions(
+    actor: Actor, finder_id: int | None, item_point_id: int, actor_point_ids: set[int]
+) -> bool:
+    # RN20: o achador não escreve as perguntas do próprio item, nem depois de virar atendente
+    return (
+        can_triage_items(actor)
+        and actor.id != finder_id
+        and can_operate_item(actor, item_point_id, actor_point_ids)
+    )
+
+
 def can_manage_collection_points(actor: Actor) -> bool:
     # RN40: only an admin registers collection points and links attendants
     return actor.role == Role.ADMIN
