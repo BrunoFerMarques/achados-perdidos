@@ -135,11 +135,17 @@ export type PickupIn = {
   document_checked: boolean
 }
 
-// one entry of the public lists: categories, locations and colors (CategoryOut, LocationOut, ColorOut)
+// one entry of a select list (a collection point, or a catalog entry below)
 export type Option = {
   id: number
   name: string
 }
+
+// uma categoria, um local ou uma cor (CatalogEntryOut); desativada, sai dos formulários
+export type CatalogEntry = Option & { active: boolean }
+
+// o que o admin muda (CatalogEntryUpdate): só o que for enviado
+export type CatalogEntryUpdate = { name?: string; active?: boolean }
 
 // what anyone sees on the public listing (ItemPublicOut, RN50): no questions, no finder, no status
 export type PublicItem = {

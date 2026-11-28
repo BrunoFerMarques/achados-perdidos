@@ -55,9 +55,9 @@ export function RegisterItemPage() {
   return (
     <Page title="Registrar item achado">
       <form onSubmit={handleSubmit}>
-        <OptionSelect label="Categoria" value={categoryId} options={categories.options} onChange={setCategoryId} />
-        <OptionSelect label="Cor" value={colorId} options={colors.options} onChange={setColorId} />
-        <OptionSelect label="Onde achou" value={locationId} options={locations.options} onChange={setLocationId} />
+        <OptionSelect label="Categoria" value={categoryId} options={categories.choices} onChange={setCategoryId} />
+        <OptionSelect label="Cor" value={colorId} options={colors.choices} onChange={setColorId} />
+        <OptionSelect label="Onde achou" value={locationId} options={locations.choices} onChange={setLocationId} />
         <OptionSelect label="Ponto de coleta" value={pointId} options={points} onChange={setPointId} />
         <label>
           Data em que achou
