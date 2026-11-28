@@ -15,7 +15,7 @@ const LISTS: { list: CatalogList; title: string; label: string }[] = [
   { list: 'colors', title: 'Cores', label: 'Nova cor' },
 ]
 
-/** As listas fixas que o registro do item e o relato de perda usam (§8). Nada é apagado: uma
+/** As listas fixas que o registro do item e o relato de perda usam (escopo §8). Nada é apagado: uma
  * entrada desativada some dos formulários e continua nos itens e relatos que já a usam. */
 export function AdminCatalogPage() {
   return (

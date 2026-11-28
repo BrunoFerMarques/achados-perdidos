@@ -12,7 +12,7 @@ export const catalogApi = {
   locations: () => catalogApi.list('locations'),
   colors: () => catalogApi.list('colors'),
 
-  // só o admin (§8)
+  // só o admin (escopo §8)
   create: (list: CatalogList, name: string) =>
     api<CatalogEntry>(`/v1/${list}`, post({ name })),
   update: (list: CatalogList, id: number, data: CatalogEntryUpdate) =>

@@ -224,7 +224,7 @@ O atendente, com o objeto em mãos, cadastra perguntas cujas respostas não apar
 
 ## 8. Relato de perda e match automático
 
-Um relato de perda tem categoria, cor, descrição, local provável e data aproximada. Locais, categorias e cores vêm de **listas fixas** cadastradas pelo administrador, o que permite comparar os dados de forma estruturada. O administrador cria e renomeia as entradas, mas não apaga nenhuma: desativada, a entrada sai dos formulários de registro e de relato e continua nos itens e relatos que já a usam. A categoria Documentos não pode ser renomeada nem desativada (RN52).
+Um relato de perda tem categoria, cor, descrição, local provável e data aproximada. Locais, categorias e cores vêm de **listas fixas** cadastradas pelo administrador, o que permite comparar os dados de forma estruturada. O administrador cria e renomeia as entradas, mas não apaga nenhuma: desativada, a entrada sai dos formulários de registro e de relato e continua nos itens e relatos que já a usam. Dois nomes que só diferem em maiúsculas, acentos ou pontuação contam como o mesmo. A categoria Documentos não pode ser renomeada nem desativada, e nenhuma outra categoria pode ter "documento" no nome (RN52).
 
 Estados do relato: `ATIVO` → `ENCERRADO` (encerrado pelo próprio usuário) ou `EXPIRADO` (após 60 dias).
 
