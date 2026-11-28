@@ -31,6 +31,11 @@ class ItemRepository(Repository[Item]):
             stmt = stmt.where(Item.collection_point_id.in_(point_ids))
         return self._session.scalars(stmt).all()
 
+    def list_by_finder(self, finder_id: int) -> Sequence[Item]:
+        """Everything this person registered, newest first."""
+        stmt = select(Item).where(Item.finder_id == finder_id).order_by(Item.id.desc())
+        return self._session.scalars(stmt).all()
+
     def list_in_transfer(self, point_ids: set[int] | None) -> Sequence[Item]:
         """Itens em transferência, por ordem de registro. `point_ids` filtra os que saem ou
         chegam nesses pontos (None = todos)."""

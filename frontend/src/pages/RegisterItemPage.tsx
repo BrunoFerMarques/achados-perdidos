@@ -4,31 +4,9 @@ import { useCatalog } from '../api/catalog'
 import { useAction } from '../api/hooks'
 import { itemsApi } from '../api/items'
 import { usePoints } from '../api/points'
-import type { Option } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
+import { OptionSelect } from '../components/OptionSelect'
 import { Page } from '../components/Page'
-
-/** One required list field: the first entry is empty, so the browser asks to choose one. */
-function OptionSelect(props: {
-  label: string
-  value: string
-  options: Option[]
-  onChange: (value: string) => void
-}) {
-  return (
-    <label>
-      {props.label}
-      <select required value={props.value} onChange={(e) => props.onChange(e.target.value)}>
-        <option value="">Escolha…</option>
-        {props.options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.name}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
 
 /** Registering a found item: the object, where and when it was found and the counter it goes
  * to. The questions only the owner can answer are written by the attendant, in the triage. */

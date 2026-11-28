@@ -1,11 +1,13 @@
 import { api, post } from './client'
 import type {
+  CustodyRecord,
   ItemCreate,
   ItemTransfer,
+  MyItem,
   PublicItem,
-  TriageIn,
   ReceiveIn,
   RegisteredItem,
+  TriageIn,
 } from './types'
 
 // the public listing (RN50): no token needed; only items on a shelf or on their way come back
@@ -14,6 +16,10 @@ export const itemsApi = {
   listPublic: (params: URLSearchParams) => api<PublicItem[]>(`/v1/items?${params}`),
   // the finder registers what they found (needs the token); the API answers with the new item
   register: (item: ItemCreate) => api<{ id: number }>('/v1/items', post(item)),
+  // RN53: the finder follows what they registered
+  mine: () => api<MyItem[]>('/v1/items/mine'),
+  // RN53: the custody history, staff only
+  history: (itemId: number) => api<CustodyRecord[]>(`/v1/items/${itemId}/history`),
 }
 
 // recebimento no balcão, só para a equipe
