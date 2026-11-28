@@ -1,12 +1,25 @@
 import { api, post } from './client'
-import type { ItemCreate, ItemTransfer, PublicItem, ReceiveIn, RegisteredItem } from './types'
+import type {
+  CustodyRecord,
+  ItemCreate,
+  ItemTransfer,
+  MyItem,
+  PublicItem,
+  ReceiveIn,
+  RegisteredItem,
+  TriageIn,
+} from './types'
 
-// the public listing (RN50): no token needed; only items already at a counter come back
+// the public listing (RN50): no token needed; only items on a shelf or on their way come back
 export const itemsApi = {
   // every filter is optional and goes in the query string; an empty one stays out
   listPublic: (params: URLSearchParams) => api<PublicItem[]>(`/v1/items?${params}`),
   // the finder registers what they found (needs the token); the API answers with the new item
   register: (item: ItemCreate) => api<{ id: number }>('/v1/items', post(item)),
+  // RN53: the finder follows what they registered
+  mine: () => api<MyItem[]>('/v1/items/mine'),
+  // RN53: the custody history, staff only
+  history: (itemId: number) => api<CustodyRecord[]>(`/v1/items/${itemId}/history`),
 }
 
 // recebimento no balcão, só para a equipe
@@ -14,6 +27,13 @@ export const receiptsApi = {
   list: () => api<RegisteredItem[]>('/v1/items/registered'),
   receive: (itemId: number, data: ReceiveIn) =>
     api<{ id: number }>(`/v1/items/${itemId}/receive`, post(data)),
+}
+
+// triagem: o atendente escreve as perguntas do item recebido, e ele entra no mural
+export const triageApi = {
+  list: () => api<RegisteredItem[]>('/v1/items/triage'),
+  publish: (itemId: number, data: TriageIn) =>
+    api<{ id: number }>(`/v1/items/${itemId}/questions`, post(data)),
 }
 
 // transferência entre pontos

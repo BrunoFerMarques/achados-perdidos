@@ -8,6 +8,7 @@ from domain.errors import InvalidTransition
 
 class ItemStatus(StrEnum):
     REGISTERED = "registrado"
+    IN_TRIAGE = "em_triagem"
     AVAILABLE = "disponivel"
     IN_TRANSFER = "em_transferencia"
     RESERVED = "reservado"
@@ -20,7 +21,9 @@ class ItemStatus(StrEnum):
 # RN01: where each status may go next; a status that isn't a key here is final
 TRANSITIONS: dict[ItemStatus, frozenset[ItemStatus]] = {
     # received at the collection point, or cancelled before that
-    ItemStatus.REGISTERED: frozenset({ItemStatus.AVAILABLE, ItemStatus.CANCELLED}),
+    ItemStatus.REGISTERED: frozenset({ItemStatus.IN_TRIAGE, ItemStatus.CANCELLED}),
+    # the attendant wrote the verification questions, and the item goes on the listing
+    ItemStatus.IN_TRIAGE: frozenset({ItemStatus.AVAILABLE}),
     # sent to another point, reserved for an approved claim, or 60 days without an owner
     ItemStatus.AVAILABLE: frozenset(
         {ItemStatus.IN_TRANSFER, ItemStatus.RESERVED, ItemStatus.EXPIRED}
@@ -48,12 +51,13 @@ def accepts_claims(status: ItemStatus) -> bool:
     return status in CLAIMABLE_STATUSES
 
 
-# RN20, scope §12: every item has from 2 to 5 verification questions
+# RN20, scope §12: every item has from 2 to 5 verification questions, written by the attendant
+# while the item is in triage
 MIN_QUESTIONS = 2
 MAX_QUESTIONS = 5
 
 
-# RN50: the statuses on the public listing; the item is at a collection point or on its way
+# RN50: the statuses on the public listing; the item is on a shelf or on its way to one
 PUBLIC_STATUSES = frozenset({ItemStatus.AVAILABLE, ItemStatus.IN_TRANSFER})
 
 

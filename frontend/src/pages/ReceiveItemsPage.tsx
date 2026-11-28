@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useCatalog } from '../api/catalog'
 import { useAction, useLoad, type Feedback } from '../api/hooks'
 import { receiptsApi } from '../api/items'
@@ -9,7 +10,8 @@ import { LoadState, Page } from '../components/Page'
 import { formatDate } from '../labels'
 
 /** Recebimento no balcão (RN02): escolhe o balcão, acha o item que a pessoa trouxe, ajusta a
- * descrição pública se precisar (RN51) e confirma. */
+ * descrição pública se precisar (RN51) e confirma. O item vai para a triagem, onde o atendente
+ * escreve as perguntas. */
 export function ReceiveItemsPage() {
   const points = useLoad(pointsApi.mine)
   const queue = useLoad(receiptsApi.list)
@@ -24,7 +26,7 @@ export function ReceiveItemsPage() {
   function received(item: RegisteredItem, pointId: number) {
     setDone({
       ok: true,
-      text: `Item nº ${item.id} recebido em ${pointName(pointId)}. Ele já aparece no mural.`,
+      text: `Item nº ${item.id} recebido em ${pointName(pointId)}. Escreva as perguntas na triagem para ele entrar no mural.`,
     })
     queue.reload()
   }
@@ -52,6 +54,11 @@ export function ReceiveItemsPage() {
         </label>
       )}
       <FeedbackLine feedback={done} />
+      {done && (
+        <p>
+          <Link to="/atendimento/triagem">Ir para a triagem</Link>
+        </p>
+      )}
       {!points.loading && <LoadState loading={queue.loading} error={queue.error} />}
       {queue.data?.length === 0 && counter !== null && <p>Nenhum item esperando recebimento.</p>}
       {/* RN02: a fila não é filtrada pelo balcão, qualquer ponto pode receber qualquer item */}

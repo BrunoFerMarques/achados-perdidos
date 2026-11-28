@@ -34,6 +34,7 @@ export type ClaimStatus =
 export type Claim = {
   id: number
   item_id: number
+  item_public_description: string
   status: ClaimStatus
   collection_point_id: number
   pickup_code: string | null
@@ -52,6 +53,7 @@ export type ReviewedAnswer = {
 export type ClaimReview = {
   id: number
   item_id: number
+  item_description: string
   claimant_id: number
   status: ClaimStatus
   score: number
@@ -74,6 +76,7 @@ export type ClaimPickup = {
 
 export type ItemStatus =
   | 'registrado'
+  | 'em_triagem'
   | 'disponivel'
   | 'em_transferencia'
   | 'reservado'
@@ -81,6 +84,37 @@ export type ItemStatus =
   | 'expirado'
   | 'destinado'
   | 'cancelado'
+
+export type CustodyEvent =
+  | 'registro'
+  | 'recebimento'
+  | 'publicacao'
+  | 'transferencia_saida'
+  | 'transferencia_chegada'
+  | 'reserva'
+  | 'liberacao'
+  | 'devolucao'
+  | 'expiracao'
+  | 'destinacao'
+  | 'cancelamento'
+
+// one line of the custody history (CustodyRecordOut); no name when the account was deleted
+export type CustodyRecord = {
+  event: CustodyEvent
+  collection_point_id: number
+  actor_name: string | null
+  at: string
+}
+
+// an item the logged-in person registered (ItemOut). Only the fields the screen uses
+export type MyItem = {
+  id: number
+  category_id: number
+  collection_point_id: number
+  description: string
+  found_date: string
+  status: ItemStatus
+}
 
 // item em transferência visto pela equipe (ItemTransferOut). Só os campos que a tela usa, a
 // API manda mais
@@ -118,13 +152,20 @@ export type PublicItem = {
   found_date: string
 }
 
-// one verification question with its expected answer, sent only when registering (RN20, RN23)
+// uma pergunta de verificação com a resposta esperada, enviada só pelo atendente na triagem
+// (RN20, RN23)
 export type QuestionInput = {
   question: string
   answer: string
 }
 
-// the body of POST /v1/items (ItemCreate): no status and no finder, the API fills them in
+// o corpo de POST /v1/items/{id}/questions (TriageIn): de 2 a 5 perguntas (RN20)
+export type TriageIn = {
+  questions: QuestionInput[]
+}
+
+// the body of POST /v1/items (ItemCreate): no status, no finder and no questions; the API fills
+// the first two in, and the attendant writes the questions in the triage
 export type ItemCreate = {
   category_id: number
   location_id: number
@@ -132,11 +173,10 @@ export type ItemCreate = {
   collection_point_id: number
   description: string
   found_date: string
-  questions: QuestionInput[]
 }
 
-// item registrado à espera do recebimento (ItemOut). Só os campos que a tela usa, a API manda
-// mais
+// item visto pela equipe nas filas do recebimento e da triagem (ItemOut). Só os campos que a
+// tela usa, a API manda mais
 export type RegisteredItem = {
   id: number
   category_id: number
@@ -152,4 +192,37 @@ export type RegisteredItem = {
 export type ReceiveIn = {
   collection_point_id: number
   description: string
+}
+// o relato de quem perdeu algo (LostReportOut): ativo até achar, encerrar ou vencer (RN33)
+export type LostReportStatus = 'ativo' | 'encerrado' | 'expirado'
+
+export type LostReport = {
+  id: number
+  category_id: number
+  location_id: number
+  color_id: number
+  description: string
+  lost_date: string
+  status: LostReportStatus
+  created_at: string
+}
+
+// o corpo de POST /v1/lost-reports (LostReportCreate): o dono vem do token
+export type LostReportCreate = {
+  category_id: number
+  location_id: number
+  color_id: number
+  description: string
+  lost_date: string
+}
+
+// um aviso de match (NotificationOut, RN30 a RN32): só a parte pública do item, nunca o achador
+export type Notification = {
+  id: number
+  lost_report_id: number
+  item_id: number
+  created_at: string
+  read_at: string | null
+  item_available: boolean
+  item: PublicItem
 }
