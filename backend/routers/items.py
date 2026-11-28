@@ -106,6 +106,18 @@ def list_items_in_transfer(current_user: CurrentUserDep, items: ItemServiceDep):
     return items.list_in_transfer(current_user)
 
 
+@router.post("/{item_id}/dispose", response_model=ItemOut)
+def dispose_item(item_id: int, current_user: CurrentUserDep, items: ItemServiceDep):
+    # RN04: o atendente do ponto doou ou descartou o item expirado
+    return items.dispose(current_user, item_id)
+
+
+@router.get("/expired", response_model=list[ItemOut])
+def list_expired_items(current_user: CurrentUserDep, items: ItemServiceDep):
+    # a fila da destinação: itens expirados nos pontos de quem pediu
+    return items.list_expired(current_user)
+
+
 @router.get("/{item_id}/history", response_model=list[CustodyRecordOut])
 def item_history(item_id: int, current_user: CurrentUserDep, items: ItemServiceDep):
     # RN53: only the staff sees it; the service decides who that is

@@ -12,6 +12,7 @@ from domain.errors import (
     LocationNotFound,
 )
 from domain.permissions import (
+    can_dispose_items,
     can_operate_item,
     can_receive_items,
     can_transfer_items,
@@ -159,6 +160,22 @@ class ItemService:
     def list_in_transfer(self, actor: User) -> Sequence[Item]:
         ensure(can_transfer_items(actor))
         return self._uow.items.list_in_transfer(self._staff_point_ids(actor))
+
+    def dispose(self, actor: User, item_id: int) -> Item:
+        # checa o papel antes pra usuário comum não travar a linha nem descobrir nada do item
+        ensure(can_dispose_items(actor))
+        item = self._lock_item(item_id)
+        # RN41: só no ponto onde o objeto está, porque é dali que ele sai
+        ensure(can_operate_item(actor, item.collection_point_id, self._point_ids(actor)))
+        # o model recusa (409) o item que não expirou
+        item.dispose(by=actor.id, at=self._clock.now())
+        self._uow.commit()
+        return item
+
+    def list_expired(self, actor: User) -> Sequence[Item]:
+        # a fila da destinação: os expirados dos pontos de quem pediu (o admin vê todos)
+        ensure(can_dispose_items(actor))
+        return self._uow.items.list_expired(self._staff_point_ids(actor))
 
     def history(self, actor: User, item_id: int) -> Sequence[CustodyRecord]:
         # RN53: only the staff sees the history

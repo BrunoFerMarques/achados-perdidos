@@ -4,9 +4,11 @@ import { RequireRole } from './auth/RequireRole'
 import { ADMINS, CLAIMANTS, STAFF } from './auth/roles'
 import { Header } from './components/Header'
 import { Page } from './components/Page'
+import { AdminDeadlinesPage } from './pages/AdminDeadlinesPage'
 import { AdminPointsPage } from './pages/AdminPointsPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
 import { ClaimItemRoute } from './pages/ClaimItemPage'
+import { DisposalPage } from './pages/DisposalPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -63,6 +65,10 @@ function App() {
           element={<RequireRole roles={STAFF}><TriagePage /></RequireRole>}
         />
         <Route
+          path="/atendimento/destinacao"
+          element={<RequireRole roles={STAFF}><DisposalPage /></RequireRole>}
+        />
+        <Route
           path="/atendimento/analise"
           element={<RequireRole roles={STAFF}><ReviewClaimsPage /></RequireRole>}
         />
@@ -81,6 +87,10 @@ function App() {
         <Route
           path="/admin/pontos"
           element={<RequireRole roles={ADMINS}><AdminPointsPage /></RequireRole>}
+        />
+        <Route
+          path="/admin/prazos"
+          element={<RequireRole roles={ADMINS}><AdminDeadlinesPage /></RequireRole>}
         />
         <Route
           path="/admin/usuarios"

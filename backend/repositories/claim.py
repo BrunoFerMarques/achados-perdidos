@@ -87,6 +87,18 @@ class ClaimRepository(Repository[Claim]):
         )
         return self._session.scalars(stmt).all()
 
+    def lock_approved_before(self, cutoff: datetime) -> Sequence[Claim]:
+        # RN44: aprovadas até `cutoff` e não retiradas. Trava igual ao get_for_update: uma
+        # retirada feita junto espera e vê a reivindicação já expirada (o código não vale mais)
+        stmt = (
+            select(Claim)
+            .where(Claim.status == ClaimStatus.APPROVED, Claim.approved_at <= cutoff)
+            .options(selectinload(Claim.item))
+            .order_by(Claim.id)
+            .with_for_update(of=Claim)
+        )
+        return self._session.scalars(stmt.execution_options(populate_existing=True)).all()
+
     @staticmethod
     def _for_staff(status: ClaimStatus, point_ids: set[int] | None, staff_id: int) -> Select:
         """Reivindicações com esse status, da mais antiga pra mais nova.

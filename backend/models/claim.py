@@ -122,6 +122,12 @@ class Claim(Base):
             # o item estava reservado pra ele, então volta pra prateleira
             self.item.transition_to(ItemStatus.AVAILABLE, by=by, at=at)
 
+    def expire(self, *, at: datetime) -> None:
+        # RN44: o prazo de retirada venceu. O item volta pra prateleira (liberação, RN42), e a
+        # linha do histórico fica sem responsável porque foi o prazo, não uma pessoa
+        self.transition_to(ClaimStatus.EXPIRED)
+        self.item.transition_to(ItemStatus.AVAILABLE, by=None, at=at)
+
     def pick_up(
         self, typed_code: str, *, point_id: int, document_checked: bool, by: int, at: datetime
     ) -> None:

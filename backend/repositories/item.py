@@ -1,10 +1,12 @@
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import or_, select
+from sqlalchemy import exists, or_, select
 
+from domain.claims import ClaimStatus
+from domain.custody import CustodyEvent
 from domain.items import DOCUMENTS_CATEGORY, PUBLIC_STATUSES, ItemStatus
-from models import Category, Item
+from models import Category, Claim, CustodyRecord, Item
 from repositories.base import Repository
 
 
@@ -80,6 +82,50 @@ class ItemRepository(Repository[Item]):
             )
         # newest first; the id breaks ties between items found on the same day
         stmt = stmt.order_by(Item.found_date.desc(), Item.id.desc())
+        return self._session.scalars(stmt).all()
+
+    def lock_registered_before(self, cutoff: datetime) -> Sequence[Item]:
+        """RN03: os registrados até `cutoff` que nenhum balcão recebeu. A data vem da linha de
+        registro do histórico, que usa o relógio injetável (o created_at usa o do banco). Trava
+        como o get_for_update: um recebimento feito junto espera e vê o item já cancelado."""
+        stmt = (
+            select(Item)
+            .join(CustodyRecord, CustodyRecord.item_id == Item.id)
+            .where(
+                Item.status == ItemStatus.REGISTERED,
+                CustodyRecord.event == CustodyEvent.REGISTRATION,
+                CustodyRecord.at <= cutoff,
+            )
+            .order_by(Item.id)
+            # só as linhas do item: a do histórico ninguém muda
+            .with_for_update(of=Item)
+        )
+        return self._session.scalars(stmt.execution_options(populate_existing=True)).all()
+
+    def lock_received_before(self, cutoff: datetime) -> Sequence[Item]:
+        """RN04: os que estão na prateleira e foram recebidos até `cutoff`, sem nenhuma
+        reivindicação pendente (o atendente ainda vai decidir se é do dono)."""
+        pending = exists().where(Claim.item_id == Item.id, Claim.status == ClaimStatus.PENDING)
+        stmt = (
+            select(Item)
+            .join(CustodyRecord, CustodyRecord.item_id == Item.id)
+            .where(
+                Item.status == ItemStatus.AVAILABLE,
+                CustodyRecord.event == CustodyEvent.RECEIPT,
+                CustodyRecord.at <= cutoff,
+                ~pending,
+            )
+            .order_by(Item.id)
+            .with_for_update(of=Item)
+        )
+        return self._session.scalars(stmt.execution_options(populate_existing=True)).all()
+
+    def list_expired(self, point_ids: set[int] | None) -> Sequence[Item]:
+        """Itens expirados esperando a destinação, dos mais antigos aos mais novos. `point_ids`
+        filtra os que estão nesses pontos (None = todos)."""
+        stmt = select(Item).where(Item.status == ItemStatus.EXPIRED).order_by(Item.id)
+        if point_ids is not None:
+            stmt = stmt.where(Item.collection_point_id.in_(point_ids))
         return self._session.scalars(stmt).all()
 
     def list_available(self, category_id: int | None = None) -> Sequence[Item]:

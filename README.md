@@ -43,6 +43,10 @@ python make_admin.py maria@example.com
 
 Depois disso, esse admin promove outras contas com `PATCH /v1/users/{id}/role` (`{"role": "atendente"}`).
 
+### Prazos automáticos
+
+A API cancela, expira e libera sozinha o que venceu (RN03, RN04, RN33, RN44): roda uma vez ao subir e depois a cada `DEADLINES_EVERY_MINUTES` minutos (15; `0` desliga). O admin também roda na hora pela tela `/admin/prazos` ou por `POST /v1/deadlines/run`.
+
 ## Rodando o frontend
 
 Requisito: Node.js 24. A API precisa estar rodando.

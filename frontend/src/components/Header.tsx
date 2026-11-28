@@ -60,6 +60,7 @@ export function Header() {
               <NavLink to="/atendimento/analise">Analisar</NavLink>
               <NavLink to="/atendimento/retirada">Retirada</NavLink>
               <NavLink to="/atendimento/transferencias">Transferências</NavLink>
+              <NavLink to="/atendimento/destinacao">Destinação</NavLink>
               <NavLink to="/atendimento/historico">Histórico</NavLink>
             </div>
           )}
@@ -67,6 +68,7 @@ export function Header() {
             <div className="nav-group">
               <NavLink to="/admin/pontos">Pontos</NavLink>
               <NavLink to="/admin/usuarios">Usuários</NavLink>
+              <NavLink to="/admin/prazos">Prazos</NavLink>
             </div>
           )}
         </nav>

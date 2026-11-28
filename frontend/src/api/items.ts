@@ -22,6 +22,12 @@ export const itemsApi = {
   history: (itemId: number) => api<CustodyRecord[]>(`/v1/items/${itemId}/history`),
 }
 
+// destinação: o item expirado (RN04) foi doado ou descartado, só para a equipe
+export const disposalApi = {
+  list: () => api<RegisteredItem[]>('/v1/items/expired'),
+  dispose: (itemId: number) => api<{ id: number }>(`/v1/items/${itemId}/dispose`, post()),
+}
+
 // recebimento no balcão, só para a equipe
 export const receiptsApi = {
   list: () => api<RegisteredItem[]>('/v1/items/registered'),
