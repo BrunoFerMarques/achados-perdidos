@@ -416,6 +416,8 @@ def test_rn20_finder_who_became_an_attendant_cannot_write_their_items_questions(
 
     assert response.status_code == 403
     assert triage_queue(client, admin).json()[0]["id"] == received
+    # e o item nem aparece na fila dela, para ela não escrever perguntas que seriam recusadas
+    assert triage_queue(client, maria).json() == []
 
 
 @pytest.mark.parametrize("answer", ["-", "?!", "..."])

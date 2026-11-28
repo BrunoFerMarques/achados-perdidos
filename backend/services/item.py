@@ -119,9 +119,10 @@ class ItemService:
         return self._uow.items.list_registered()
 
     def list_in_triage(self, actor: User) -> Sequence[Item]:
-        # o que já está nos pontos de quem pediu e ainda espera as perguntas
+        # o que já está nos pontos de quem pediu e ainda espera as perguntas, menos o que ele
+        # mesmo achou: o publish recusaria (can_write_questions)
         ensure(can_triage_items(actor))
-        return self._uow.items.list_in_triage(self._staff_point_ids(actor))
+        return self._uow.items.list_in_triage(self._staff_point_ids(actor), not_found_by=actor.id)
 
     def list_mine(self, actor: User) -> Sequence[Item]:
         # RN53: no ensure, everyone follows the items they registered; the actor comes from the

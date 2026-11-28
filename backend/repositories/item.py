@@ -23,10 +23,17 @@ class ItemRepository(Repository[Item]):
         stmt = select(Item).where(Item.status == ItemStatus.REGISTERED).order_by(Item.id)
         return self._session.scalars(stmt).all()
 
-    def list_in_triage(self, point_ids: set[int] | None) -> Sequence[Item]:
+    def list_in_triage(self, point_ids: set[int] | None, *, not_found_by: int) -> Sequence[Item]:
         """Itens recebidos esperando as perguntas, dos mais antigos aos mais novos. `point_ids`
-        filtra os que estão nesses pontos (None = todos)."""
-        stmt = select(Item).where(Item.status == ItemStatus.IN_TRIAGE).order_by(Item.id)
+        filtra os que estão nesses pontos (None = todos). Os achados por `not_found_by` ficam de
+        fora, porque ele não pode escrever as perguntas deles (RN20)."""
+        stmt = (
+            select(Item)
+            .where(Item.status == ItemStatus.IN_TRIAGE)
+            # finder_id NULL (conta apagada) também entra: no SQL, NULL <> 5 não é verdadeiro
+            .where(or_(Item.finder_id.is_(None), Item.finder_id != not_found_by))
+            .order_by(Item.id)
+        )
         if point_ids is not None:
             stmt = stmt.where(Item.collection_point_id.in_(point_ids))
         return self._session.scalars(stmt).all()

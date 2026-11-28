@@ -44,6 +44,7 @@ export function TriagePage() {
             `guardado em ${pointName(item.collection_point_id)}`,
           ].join(' · ')}
           onDone={() => published(item)}
+          onFailed={queue.reload}
         />
       ))}
     </Page>
@@ -54,10 +55,12 @@ function TriageCard({
   item,
   details,
   onDone,
+  onFailed,
 }: {
   item: RegisteredItem
   details: string
   onDone: () => void
+  onFailed: () => void
 }) {
   const [questions, setQuestions] = useState([emptyQuestion, emptyQuestion])
   const send = useAction()
@@ -71,6 +74,9 @@ function TriageCard({
     event.preventDefault()
     const ok = await send.run(() => triageApi.publish(item.id, { questions }))
     if (ok) onDone()
+    // outro atendente pode ter publicado antes (409): a fila recarrega e tira o cartão. O que foi
+    // digitado nos outros cartões fica, porque a key de cada um é o id do item
+    else onFailed()
   }
 
   return (

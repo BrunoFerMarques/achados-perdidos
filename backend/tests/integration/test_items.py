@@ -201,16 +201,34 @@ def test_rn20_triage_drops_the_legacy_questions_past_the_new_ones(db, new_item, 
     assert [tuple(row) for row in saved] == [(1, "Cor da tampa?"), (2, "Marca?")]
 
 
-def test_list_in_triage_keeps_the_items_at_the_points(db, uow, new_item, origin, destination):
+def test_list_in_triage_keeps_the_items_at_the_points(db, uow, new_item, origin, destination, ana):
     here = new_item(ItemStatus.IN_TRIAGE)
     there = new_item(ItemStatus.IN_TRIAGE, point=destination)
     new_item()  # já no mural: não está em triagem
     new_item(ItemStatus.REGISTERED)  # ainda não chegou ao balcão
     db.flush()
 
-    assert [i.id for i in uow.items.list_in_triage({origin.id})] == [here.id]
-    assert [i.id for i in uow.items.list_in_triage(None)] == [here.id, there.id]
-    assert uow.items.list_in_triage(set()) == []
+    assert [i.id for i in uow.items.list_in_triage({origin.id}, not_found_by=ana.id)] == [here.id]
+    assert [i.id for i in uow.items.list_in_triage(None, not_found_by=ana.id)] == [
+        here.id,
+        there.id,
+    ]
+    assert uow.items.list_in_triage(set(), not_found_by=ana.id) == []
+
+
+def test_list_in_triage_leaves_out_what_the_attendant_found(db, uow, new_item, ana):
+    # RN20: a Ana não escreve as perguntas do que ela achou, então nem vê o item na fila
+    hers = new_item(ItemStatus.IN_TRIAGE)
+    hers.finder_id = ana.id
+    # sem achador (a conta foi apagada): o finder_id NULL continua na fila
+    orphan = new_item(ItemStatus.IN_TRIAGE)
+    db.flush()
+
+    assert [i.id for i in uow.items.list_in_triage(None, not_found_by=ana.id)] == [orphan.id]
+    assert [i.id for i in uow.items.list_in_triage(None, not_found_by=ana.id + 1)] == [
+        hers.id,
+        orphan.id,
+    ]
 
 
 # --- items_transfer_to_id_check ---
