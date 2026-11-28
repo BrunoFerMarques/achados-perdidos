@@ -1,12 +1,12 @@
-from collections.abc import Sequence
-
+from domain.errors import ColorNotFound
 from models import Color
-from repositories.unit_of_work import UnitOfWork
+from repositories.color import ColorRepository
+from services.catalog import CatalogService
 
 
-class ColorService:
-    def __init__(self, uow: UnitOfWork):
-        self._uow = uow
+class ColorService(CatalogService[Color]):
+    model = Color
+    not_found = ColorNotFound
 
-    def list_all(self) -> Sequence[Color]:
-        return self._uow.colors.list_all()
+    def _repository(self) -> ColorRepository:
+        return self._uow.colors
