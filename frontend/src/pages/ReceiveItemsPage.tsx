@@ -6,7 +6,7 @@ import { receiptsApi } from '../api/items'
 import { pointsApi, usePoints } from '../api/points'
 import type { RegisteredItem } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { formatDate } from '../labels'
 
 /** Recebimento no balcão (RN02): escolhe o balcão, acha o item que a pessoa trouxe, ajusta a
@@ -60,7 +60,7 @@ export function ReceiveItemsPage() {
         </p>
       )}
       {!points.loading && <LoadState loading={queue.loading} error={queue.error} />}
-      {queue.data?.length === 0 && counter !== null && <p>Nenhum item esperando recebimento.</p>}
+      {queue.data?.length === 0 && counter !== null && <Empty>Nenhum item esperando recebimento.</Empty>}
       {/* RN02: a fila não é filtrada pelo balcão, qualquer ponto pode receber qualquer item */}
       {counter !== null &&
         queue.data?.map((item) => (

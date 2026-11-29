@@ -3,7 +3,7 @@ import { useAction, useLoad } from '../api/hooks'
 import { usePoints } from '../api/points'
 import type { ClaimReview } from '../api/types'
 import { FeedbackLine } from '../components/FeedbackLine'
-import { LoadState, Page } from '../components/Page'
+import { Empty, LoadState, Page } from '../components/Page'
 import { formatDateTime } from '../labels'
 
 /** Análise do atendente: nota e cada resposta do lado da esperada, só dos pontos dele.
@@ -31,7 +31,7 @@ export function ReviewClaimsPage() {
     <Page title="Analisar reivindicações">
       <FeedbackLine feedback={action.feedback} />
       <LoadState loading={loading} error={error} />
-      {claims?.length === 0 && <p>Nenhuma reivindicação esperando análise nos seus pontos.</p>}
+      {claims?.length === 0 && <Empty>Nenhuma reivindicação esperando análise nos seus pontos.</Empty>}
       {claims?.map((claim) => (
         <section key={claim.id} className="card">
           <h2>
