@@ -1,10 +1,22 @@
-from typing import Annotated
+from pydantic import BaseModel, ConfigDict
 
-from pydantic import BaseModel, StringConstraints
+from schemas.common import Name, PartialUpdate
 
 
-class CatalogEntryIn(BaseModel):
-    """O nome de uma categoria, local ou cor, ao criar ou renomear. Espaços nas pontas saem, e
-    em branco é 422 antes do service rodar."""
+class CatalogEntryCreate(BaseModel):
+    name: Name
 
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+class CatalogEntryUpdate(PartialUpdate):
+    name: Name | None = None
+    active: bool | None = None
+
+
+class CatalogEntryOut(BaseModel):
+    """Uma categoria, um local ou uma cor, ativa ou não."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    active: bool

@@ -78,9 +78,9 @@ export function Header() {
           {user && ADMINS.includes(user.role) && (
             <div className="nav-group" data-label="Administração">
               <NavLink to="/admin/pontos">Pontos</NavLink>
+              <NavLink to="/admin/catalogo">Catálogo</NavLink>
               <NavLink to="/admin/usuarios">Usuários</NavLink>
               <NavLink to="/admin/relatorios">Relatórios</NavLink>
-              <NavLink to="/admin/listas">Listas</NavLink>
               <NavLink to="/admin/prazos">Prazos</NavLink>
             </div>
           )}

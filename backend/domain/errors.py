@@ -153,16 +153,6 @@ class ColorNotFound(NotFoundError):
     message = "Cor não encontrada"
 
 
-class CatalogNameExists(ConflictError):
-    # categorias, locais e cores têm nome único, cada lista separada
-    message = "Já existe um item com este nome na lista"
-
-
-class ProtectedCategory(ConflictError):
-    # RN52: a listagem pública e a busca reconhecem os documentos pelo nome da categoria
-    message = "A categoria Documentos não pode ser renomeada: o mural esconde os documentos por ela"
-
-
 class ItemAlreadyAtThisPoint(InvalidRequestError):
     message = "O item já está neste ponto de coleta"
 
@@ -173,3 +163,37 @@ class ItemNotInTransfer(ConflictError):
 
 class NotificationNotFound(NotFoundError):
     message = "Notificação não encontrada"
+
+
+class CategoryNameExists(ConflictError):
+    message = "Já existe uma categoria com este nome"
+
+
+class LocationNameExists(ConflictError):
+    message = "Já existe um local com este nome"
+
+
+class ColorNameExists(ConflictError):
+    message = "Já existe uma cor com este nome"
+
+
+class CategoryInactive(InvalidRequestError):
+    message = "Esta categoria foi desativada; escolha outra"
+
+
+class LocationInactive(InvalidRequestError):
+    message = "Este local foi desativado; escolha outro"
+
+
+class ColorInactive(InvalidRequestError):
+    message = "Esta cor foi desativada; escolha outra"
+
+
+class DocumentsLookalikeCategory(ConflictError):
+    # RN52: só a categoria Documentos esconde a descrição no mural
+    message = "Documentos ficam na categoria Documentos; escolha outro nome"
+
+
+class ProtectedCategory(ConflictError):
+    # RN52: o mural esconde a descrição dos documentos pelo nome desta categoria
+    message = "A categoria Documentos não pode ser renomeada nem desativada"

@@ -1,27 +1,30 @@
 from fastapi import APIRouter
 
 from dependencies import ColorServiceDep, CurrentUserDep
-from schemas.catalog import CatalogEntryIn
-from schemas.color import ColorOut
+from schemas.catalog import CatalogEntryCreate, CatalogEntryOut, CatalogEntryUpdate
 
+# a lista é pública (os formulários e a listagem usam); criar e mudar é só do admin (403 no
+# service)
 router = APIRouter(prefix="/v1/colors", tags=["colors"])
 
 
-@router.get("", response_model=list[ColorOut])
+@router.get("", response_model=list[CatalogEntryOut])
 def list_colors(colors: ColorServiceDep):
-    # público: os formulários e os filtros do mural precisam da lista
     return colors.list_all()
 
 
-@router.post("", status_code=201, response_model=ColorOut)
-def create_color(payload: CatalogEntryIn, current_user: CurrentUserDep, colors: ColorServiceDep):
-    # só o admin acrescenta; o nome é único na lista (409)
+@router.post("", status_code=201, response_model=CatalogEntryOut)
+def create_color(
+    payload: CatalogEntryCreate, current_user: CurrentUserDep, colors: ColorServiceDep
+):
     return colors.create(current_user, payload.name)
 
 
-@router.patch("/{entry_id}", response_model=ColorOut)
-def rename_color(
-    entry_id: int, payload: CatalogEntryIn, current_user: CurrentUserDep, colors: ColorServiceDep
+@router.patch("/{color_id}", response_model=CatalogEntryOut)
+def update_color(
+    color_id: int,
+    payload: CatalogEntryUpdate,
+    current_user: CurrentUserDep,
+    colors: ColorServiceDep,
 ):
-    # renomear não muda os itens e relatos que já apontam para a entrada, só o nome mostrado
-    return colors.rename(current_user, entry_id, payload.name)
+    return colors.update(current_user, color_id, payload.name, payload.active)

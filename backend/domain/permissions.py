@@ -122,11 +122,6 @@ def can_run_deadlines(actor: Actor) -> bool:
     return actor.role == Role.ADMIN
 
 
-def can_manage_catalog(actor: Actor) -> bool:
-    # categorias, locais e cores valem para o site inteiro, então só o admin muda
-    return actor.role == Role.ADMIN
-
-
 def can_manage_collection_points(actor: Actor) -> bool:
     # RN40: only an admin registers collection points and links attendants
     return actor.role == Role.ADMIN
@@ -150,6 +145,11 @@ def can_access_lost_report(actor: Actor, owner_id: int) -> bool:
 
 def can_use_notifications(actor: Actor) -> bool:
     return actor.role == Role.USUARIO
+
+
+def can_manage_catalog(actor: Actor) -> bool:
+    # categorias, locais e cores valem para todos os pontos, então só o admin muda (scope §8)
+    return actor.role == Role.ADMIN
 
 
 def can_view_reports(actor: Actor) -> bool:

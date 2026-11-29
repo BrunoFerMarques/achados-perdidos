@@ -58,9 +58,9 @@ export function LostReportsPage() {
   return (
     <Page title="Perdi algo" subtitle="Conte o que perdeu. Quando um item parecido chegar a um balcão, você é avisado.">
       <form onSubmit={handleSubmit}>
-        <OptionSelect label="Categoria" value={categoryId} options={categories.options} onChange={setCategoryId} />
-        <OptionSelect label="Cor" value={colorId} options={colors.options} onChange={setColorId} />
-        <OptionSelect label="Onde perdeu" value={locationId} options={locations.options} onChange={setLocationId} />
+        <OptionSelect label="Categoria" value={categoryId} options={categories.choices} onChange={setCategoryId} />
+        <OptionSelect label="Cor" value={colorId} options={colors.choices} onChange={setColorId} />
+        <OptionSelect label="Onde perdeu" value={locationId} options={locations.choices} onChange={setLocationId} />
         <label>
           Data em que perdeu
           <input type="date" required value={lostDate} onChange={(e) => setLostDate(e.target.value)} />

@@ -101,16 +101,16 @@ function App() {
           element={<RequireRole roles={ADMINS}><AdminPointsPage /></RequireRole>}
         />
         <Route
-        path="/admin/relatorios"
-        element={<RequireRole roles={ADMINS}><AdminReportsPage /></RequireRole>}
-      />
-      <Route
-        path="/admin/listas"
-        element={<RequireRole roles={ADMINS}><AdminCatalogPage /></RequireRole>}
-      />
-      <Route
-        path="/admin/prazos"
-        element={<RequireRole roles={ADMINS}><AdminDeadlinesPage /></RequireRole>}
+          path="/admin/catalogo"
+          element={<RequireRole roles={ADMINS}><AdminCatalogPage /></RequireRole>}
+        />
+        <Route
+          path="/admin/relatorios"
+          element={<RequireRole roles={ADMINS}><AdminReportsPage /></RequireRole>}
+        />
+        <Route
+          path="/admin/prazos"
+          element={<RequireRole roles={ADMINS}><AdminDeadlinesPage /></RequireRole>}
         />
         <Route
           path="/admin/usuarios"

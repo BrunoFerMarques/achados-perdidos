@@ -1,32 +1,30 @@
 from fastapi import APIRouter
 
 from dependencies import CurrentUserDep, LocationServiceDep
-from schemas.catalog import CatalogEntryIn
-from schemas.location import LocationOut
+from schemas.catalog import CatalogEntryCreate, CatalogEntryOut, CatalogEntryUpdate
 
+# a lista é pública (os formulários e a listagem usam); criar e mudar é só do admin (403 no
+# service)
 router = APIRouter(prefix="/v1/locations", tags=["locations"])
 
 
-@router.get("", response_model=list[LocationOut])
+@router.get("", response_model=list[CatalogEntryOut])
 def list_locations(locations: LocationServiceDep):
-    # público: os formulários e os filtros do mural precisam da lista
     return locations.list_all()
 
 
-@router.post("", status_code=201, response_model=LocationOut)
+@router.post("", status_code=201, response_model=CatalogEntryOut)
 def create_location(
-    payload: CatalogEntryIn, current_user: CurrentUserDep, locations: LocationServiceDep
+    payload: CatalogEntryCreate, current_user: CurrentUserDep, locations: LocationServiceDep
 ):
-    # só o admin acrescenta; o nome é único na lista (409)
     return locations.create(current_user, payload.name)
 
 
-@router.patch("/{entry_id}", response_model=LocationOut)
-def rename_location(
-    entry_id: int,
-    payload: CatalogEntryIn,
+@router.patch("/{location_id}", response_model=CatalogEntryOut)
+def update_location(
+    location_id: int,
+    payload: CatalogEntryUpdate,
     current_user: CurrentUserDep,
     locations: LocationServiceDep,
 ):
-    # renomear não muda os itens e relatos que já apontam para a entrada, só o nome mostrado
-    return locations.rename(current_user, entry_id, payload.name)
+    return locations.update(current_user, location_id, payload.name, payload.active)

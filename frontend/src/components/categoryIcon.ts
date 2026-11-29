@@ -1,6 +1,6 @@
 import type { IconName } from './Icon'
 
-// o ícone de cada categoria, pelo nome; uma categoria nova (o admin cria em /admin/listas) cai na caixa
+// o ícone de cada categoria, pelo nome; uma categoria nova (o admin cria em /admin/catalogo) cai na caixa
 const CATEGORY_ICON: Record<string, IconName> = {
   'Carteiras e bolsas': 'wallet',
   Chaves: 'key',

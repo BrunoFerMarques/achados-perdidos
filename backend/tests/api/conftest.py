@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from psycopg import sql
 
 from api import app
 from dependencies import get_clock
@@ -16,13 +17,36 @@ def client():
     return TestClient(app)
 
 
+# the fixed lists come seeded by the migrations, so they are not truncated
+CATALOG_TABLES = ("categories", "locations", "colors")
+
+
+@pytest.fixture(scope="session")
+def last_seeded(test_database) -> dict[str, int]:
+    """The highest id of each list once the migrations ran. A run killed before its teardown
+    leaves its entries behind, and they then count as seeded: delete them by hand."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        return {
+            table: conn.execute(
+                sql.SQL("SELECT coalesce(max(id), 0) FROM {}").format(sql.Identifier(table))
+            ).fetchone()[0]
+            for table in CATALOG_TABLES
+        }
+
+
 @pytest.fixture(autouse=True)
-def empty_users(test_database):
+def clean_database(last_seeded):
     # the API commits for real, so every test starts and ends with empty tables;
     # CASCADE also empties collection_point_attendants, which points at both
     def truncate():
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
             conn.execute("TRUNCATE users, collection_points RESTART IDENTITY CASCADE")
+            # with the items and reports gone, what a test added to a list goes too, and what
+            # it deactivated comes back
+            for table, last_id in last_seeded.items():
+                name = sql.Identifier(table)
+                conn.execute(sql.SQL("DELETE FROM {} WHERE id > %s").format(name), (last_id,))
+                conn.execute(sql.SQL("UPDATE {} SET active = true WHERE NOT active").format(name))
 
     truncate()
     yield

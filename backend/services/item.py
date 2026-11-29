@@ -3,14 +3,7 @@ from datetime import date
 
 from domain.clock import Clock
 from domain.custody import CustodyEvent
-from domain.errors import (
-    CategoryNotFound,
-    CollectionPointNotFound,
-    ColorNotFound,
-    ItemNotFound,
-    ItemNotInTransfer,
-    LocationNotFound,
-)
+from domain.errors import CollectionPointNotFound, ItemNotFound, ItemNotInTransfer
 from domain.items import ItemStatus
 from domain.permissions import (
     can_cancel_registration,
@@ -26,6 +19,7 @@ from domain.permissions import (
 )
 from models import CustodyRecord, Item, User
 from repositories.unit_of_work import UnitOfWork
+from services.catalog import check_choices
 
 
 class ItemService:
@@ -245,12 +239,8 @@ class ItemService:
         """O item recém-registrado, com a linha de registro, já na sessão; o commit é de quem
         chama."""
         # look before pointing: a missing id is a 404, not a foreign key error (500)
-        if self._uow.categories.get(category_id) is None:
-            raise CategoryNotFound()
-        if self._uow.locations.get(location_id) is None:
-            raise LocationNotFound()
-        if self._uow.colors.get(color_id) is None:
-            raise ColorNotFound()
+        # e uma entrada desativada é 422, no site e no balcão
+        check_choices(self._uow, category_id, location_id, color_id)
         if self._uow.collection_points.get(collection_point_id) is None:
             raise CollectionPointNotFound()
         item = Item(

@@ -96,6 +96,15 @@ def test_only_admin_manages_collection_points(role, allowed):
 
 @pytest.mark.parametrize(
     ("role", "allowed"),
+    [(Role.USUARIO, False), (Role.ATENDENTE, False), (Role.ADMIN, True)],
+)
+def test_only_admin_manages_the_catalog(role, allowed):
+    # §8: categorias, locais e cores valem para todos os pontos
+    assert can_manage_catalog(FakeActor(OWN_ID, role)) is allowed
+
+
+@pytest.mark.parametrize(
+    ("role", "allowed"),
     [(Role.USUARIO, True), (Role.ATENDENTE, False), (Role.ADMIN, False)],
 )
 def test_only_users_claim_items(role, allowed):
@@ -233,14 +242,6 @@ def test_staff_disposes_expired_items(role, allowed):
 )
 def test_only_admin_runs_the_deadlines_on_demand(role, allowed):
     assert can_run_deadlines(FakeActor(OWN_ID, role)) is allowed
-
-
-@pytest.mark.parametrize(
-    ("role", "allowed"),
-    [(Role.USUARIO, False), (Role.ATENDENTE, False), (Role.ADMIN, True)],
-)
-def test_only_admin_changes_categories_locations_and_colors(role, allowed):
-    assert can_manage_catalog(FakeActor(OWN_ID, role)) is allowed
 
 
 def test_ensure_raises_permission_denied_when_not_allowed():

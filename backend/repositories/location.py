@@ -1,14 +1,6 @@
-from collections.abc import Sequence
-
-from sqlalchemy import select
-
 from models import Location
-from repositories.base import Repository
+from repositories.base import NamedRepository
 
 
-class LocationRepository(Repository[Location]):
+class LocationRepository(NamedRepository[Location]):
     model = Location
-
-    def list_all(self) -> Sequence[Location]:
-        stmt = select(Location).order_by(Location.name)
-        return self._session.scalars(stmt).all()

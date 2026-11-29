@@ -61,7 +61,7 @@ Todas essas regras podem ser cobertas por testes automatizados (ver [seção 15]
 | Visitante     | Qualquer pessoa, sem login                              | Consulta a listagem pública de itens                                                           |
 | Usuário       | Pessoa cadastrada (aluno, servidor, visitante externo)  | Registra item achado, relata perda, reivindica item, retira item                               |
 | Atendente     | Funcionário de um ponto de coleta                       | Recebe itens, analisa reivindicações, valida retiradas, transfere itens entre pontos           |
-| Administrador | Responsável pelo sistema                                | Gerencia pontos de coleta, locais, categorias e atendentes; registra destinação; desbloqueia usuários |
+| Administrador | Responsável pelo sistema                                | Gerencia pontos de coleta, locais, categorias, cores e atendentes; registra destinação; desbloqueia usuários |
 
 ---
 
@@ -224,7 +224,7 @@ O atendente, com o objeto em mãos, cadastra perguntas cujas respostas não apar
 
 ## 8. Relato de perda e match automático
 
-Um relato de perda tem categoria, cor, descrição, local provável e data aproximada. Locais, categorias e cores vêm de **listas fixas** cadastradas pelo administrador, o que permite comparar os dados de forma estruturada.
+Um relato de perda tem categoria, cor, descrição, local provável e data aproximada. Locais, categorias e cores vêm de **listas fixas** cadastradas pelo administrador, o que permite comparar os dados de forma estruturada. O administrador cria e renomeia as entradas, mas não apaga nenhuma: desativada, a entrada sai dos formulários de registro e de relato e continua nos itens e relatos que já a usam. Dois nomes que só diferem em maiúsculas, acentos ou pontuação contam como o mesmo. A categoria Documentos não pode ser renomeada nem desativada, e nenhuma outra categoria pode ter "documento" no nome (RN52).
 
 Estados do relato: `ATIVO` → `ENCERRADO` (encerrado pelo próprio usuário) ou `EXPIRADO` (após 60 dias).
 
@@ -283,7 +283,7 @@ A pontuação vai de 0 a 1. Com **0,60 ou mais**, o dono do relato é notificado
 
 - **RN50**: A listagem pública mostra categoria, descrição, cor, local e data em que o item foi achado e ponto de coleta. Ela **nunca** mostra as perguntas de verificação, as respostas nem o nome ou contato do achador.
 - **RN51**: Ao registrar o item, o achador é orientado a não colocar detalhes identificadores na descrição pública; esses detalhes o atendente confere no objeto e usa nas perguntas. O atendente pode editar a descrição no recebimento.
-- **RN52**: Na categoria "Documentos", a listagem pública não mostra a descrição: mostra só "Documento de identificação", e a busca por texto não procura nos documentos. O nome que está no documento entra como uma pergunta de verificação escrita pelo atendente (RN20), nunca na descrição.
+- **RN52**: Na categoria "Documentos", a listagem pública não mostra a descrição: mostra só "Documento de identificação", e a busca por texto não procura nos documentos. O nome que está no documento entra como uma pergunta de verificação escrita pelo atendente (RN20), nunca na descrição. Como a regra reconhece o documento pela categoria, ela não pode ser renomeada nem desativada: renomeada, a descrição dos documentos iria para o mural; desativada, quem acha um documento o registraria em outra categoria.
 - **RN53**: O achador acompanha apenas o estado do item e não vê quem o reivindicou. O reivindicante vê apenas o estado da sua reivindicação, o ponto de coleta e o código de retirada.
 
 ---
@@ -302,7 +302,7 @@ A pontuação vai de 0 a 1. Com **0,60 ou mais**, o dono do relato é notificado
 | Validar retirada                            | Não       | Não     | Seus pontos    | Sim   |
 | Transferir item                             | Não       | Não     | Seus pontos    | Sim   |
 | Registrar destinação                        | Não       | Não     | Não            | Sim   |
-| Gerenciar pontos, locais, categorias e atendentes | Não | Não     | Não            | Sim   |
+| Gerenciar pontos, locais, categorias, cores e atendentes | Não | Não | Não        | Sim   |
 | Desbloquear usuário                         | Não       | Não     | Não            | Sim   |
 | Ver os relatórios                           | Não       | Não     | Não            | Sim   |
 | Criar conta                                 | Sim       | —       | —              | —     |

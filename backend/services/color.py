@@ -1,12 +1,12 @@
-from domain.errors import ColorNotFound
+from domain.errors import ColorNameExists, ColorNotFound
 from models import Color
-from repositories.color import ColorRepository
+from repositories.unit_of_work import UnitOfWork
 from services.catalog import CatalogService
 
 
 class ColorService(CatalogService[Color]):
-    model = Color
     not_found = ColorNotFound
+    name_exists = ColorNameExists
 
-    def _repository(self) -> ColorRepository:
-        return self._uow.colors
+    def __init__(self, uow: UnitOfWork):
+        super().__init__(uow, uow.colors)
