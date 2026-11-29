@@ -150,3 +150,8 @@ def can_use_notifications(actor: Actor) -> bool:
 def can_manage_catalog(actor: Actor) -> bool:
     # categorias, locais e cores valem para todos os pontos, então só o admin muda (scope §8)
     return actor.role == Role.ADMIN
+
+
+def can_view_reports(actor: Actor) -> bool:
+    # os números juntam todos os pontos, então são do admin (scope §13)
+    return actor.role == Role.ADMIN

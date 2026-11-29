@@ -24,6 +24,7 @@ from services.location import LocationService
 from services.lost_report import LostReportService
 from services.match_handler import MatchHandler
 from services.notification import NotificationService
+from services.report import ReportService
 from services.token import TokenService
 from services.user import UserService
 
@@ -150,3 +151,10 @@ def get_notification_service(uow: UnitOfWorkDep, clock: ClockDep) -> Notificatio
 
 
 NotificationServiceDep = Annotated[NotificationService, Depends(get_notification_service)]
+
+
+def get_report_service(uow: UnitOfWorkDep) -> ReportService:
+    return ReportService(uow)
+
+
+ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]

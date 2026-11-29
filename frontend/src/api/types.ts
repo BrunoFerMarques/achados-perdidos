@@ -233,6 +233,23 @@ export type Notification = {
   item: PublicItem
 }
 
+// os relatórios do admin (ReportOut): cada série traz só os locais com pelo menos um, do maior
+// para o menor; a taxa vai de 0 a 1, e ela e a média ficam null enquanto nenhum item saiu do
+// ponto ou voltou ao dono
+export type LocationCount = { location_id: number; count: number }
+
+export type Report = {
+  lost_by_location: LocationCount[]
+  found_by_location: LocationCount[]
+  in_custody: number
+  returned: number
+  expired: number
+  disposed: number
+  left: number
+  return_rate: number | null
+  average_days_to_return: number | null
+}
+
 // o que uma rodada dos prazos automáticos mudou (DeadlineRunOut); tudo zero: nada venceu
 export type DeadlineRun = {
   cancelled_items: number // RN03
